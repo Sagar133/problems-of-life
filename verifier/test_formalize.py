@@ -537,6 +537,17 @@ class FormalizeJoined(unittest.TestCase):
         fine = self.UNKNOWNS + theorem("goal", "joined([], [(y, 1), (u, 1)], start=[y == 0], always=[y > 5])")
         self.assertIn("so, from then on: y - 5 > 0", check(fine, "physics")["statement"])
 
+    def test_lasts_searches_for_a_case_in_totums_order(self):
+        # The search for a case depends on the order of its claims. totum's lasts searches throughout
+        # first, and refuses this goal; the checker has to refuse it too, or the published goal can't
+        # be run by any solver (#86). With an example, both accept it.
+        head = 'from totum import *\nx = unknown("x")\ny = unknown("y")\nz = unknown("z")\n'
+        goal = "lasts([(x, 1), (y, 0), (z, 0)], always=[x > 0], throughout=[y * z == 7, y - z == 6]"
+        with self.assertRaisesRegex(Invalid, "No consistent case"):
+            check(head + theorem("goal", goal + ")"), "physics")
+        program = head + theorem("goal", goal + ", example=[x == 1, y == 7, z == 1])")
+        self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
+
     def test_a_proof_with_another_statement_does_not_match(self):
         rates = "[(y, 1), (u, 1)]"
         lemma = "lasts([(y, 1), (u, 1)], always=[], never_falls=[u - y >= 0, u + y >= 0])"

@@ -484,7 +484,10 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
                 state = read_example(model, own.elts)
         finally:
             del prover._now.given[before:]
-        starting = list(data.get("start", ())) + list(data.get("throughout", ()))
+        start, throughout = list(data.get("start", ())), list(data.get("throughout", ()))
+        # The search for a case depends on the order of its claims, so search them in totum's order:
+        # lasts asks for throughout, then always and never_falls; joined asks for start, then throughout (#86).
+        starting = throughout + start if kind == "lasts" else start + throughout
         premises = list(data.get("given", ())) + starting
         if own is not None:
             # A motion's own example names a state at its start, which meets what is given and what the
