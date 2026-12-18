@@ -18,6 +18,8 @@ from totum.errors import ChemError
 from goal_statement import canonical_goal
 
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}")
+# A theorem name may be longer than a variable's: some come from a repository whose names they have to match (#88).
+THEOREM_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,79}")
 DISPLAY_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*")
 ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 COMPARISONS = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
@@ -417,7 +419,7 @@ def parse(program):
     require(nodes and isinstance(nodes[-1], ast.FunctionDef), "Finish with one @theorem.")
     theorem = nodes.pop()
     params = theorem.args
-    require(NAME.fullmatch(theorem.name) and not (params.posonlyargs or params.args or params.kwonlyargs
+    require(THEOREM_NAME.fullmatch(theorem.name) and not (params.posonlyargs or params.args or params.kwonlyargs
             or params.vararg or params.kwarg or theorem.returns or theorem.type_params)
             and len(theorem.decorator_list) == 1 and isinstance(theorem.decorator_list[0], ast.Name)
             and theorem.decorator_list[0].id == "theorem", "Declare one plain @theorem function with no parameters.")

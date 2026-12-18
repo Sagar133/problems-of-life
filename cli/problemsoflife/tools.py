@@ -22,7 +22,7 @@ from . import catalog, literature, net, notebook, sandbox, search, totum_docs
 from ._pol import pol
 
 TOOLS: list[dict] = []
-THEOREM_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}")
+THEOREM_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,79}")
 
 
 def tool(name: str, title: str, description: str, properties: dict, required: list[str] | None = None, *,
@@ -524,7 +524,7 @@ def t_draft_problem(id: str, title: str, topic: str, theorem: str, program: str,
     if not pol.PROBLEM_ID.fullmatch(id):
         return {"error": "The id is lowercase letters, digits and hyphens, up to 63 characters."}
     if not THEOREM_NAME.fullmatch(theorem):
-        return {"error": "The theorem's name is letters, digits and _, starting with a letter, at most 40 characters "
+        return {"error": "The theorem's name is letters, digits and _, starting with a letter, at most 80 characters "
                          "(the judges refuse any other)."}
     if "sorry(" not in program or f"def {theorem}" not in program:
         return {"error": f"The program must define the theorem {theorem} and leave its proof as sorry(\"…\")."}

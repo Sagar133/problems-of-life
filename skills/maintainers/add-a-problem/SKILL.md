@@ -36,7 +36,8 @@ other 13 join other theorems to a prose `sorry`. They need a formal statement
 before they can be listed.
 
 Names must be plain, or no answer can pass: the theorem and every unknown are letters, digits and
-`_`, starting with a letter, with single spaces allowed between words (`G M`), at most 40 characters.
+`_`, starting with a letter, with single spaces allowed between words (`G M`): at most 80 characters for
+the theorem, and 40 for an unknown.
 No `'`, `^`, `|` or `#`, though totum takes them: the judges refuse any name that could imitate
 other text in the statement (`distrust()` in `verifier/batch_judge.py`, used by both judges).
 

@@ -576,6 +576,16 @@ class FormalizeJoined(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, "does not meet the assumptions, start and throughout"):
             check(head + theorem("goal", wrong), "physics")
 
+    def test_a_theorem_name_may_have_80_characters(self):
+        # Some theorem names in the three-body repository are longer than 40 characters, and a goal's
+        # name has to match its repository's (#88). A variable's name stays at 40.
+        goal = "joined([], [(y, 1), (u, 1)], start=[y == 0], always=[y >= 0])"
+        name = "the_pull_of_three_bodies_keeps_the_energy_below"  # 47 characters
+        self.assertTrue(check(self.UNKNOWNS + theorem(name, goal), "physics")["statement"].startswith(name + "\n"))
+        self.assertTrue(check(self.UNKNOWNS + theorem("t" * 80, goal), "physics")["statement"].startswith("t" * 80 + "\n"))
+        with self.assertRaisesRegex(Invalid, "plain @theorem"):
+            check(self.UNKNOWNS + theorem("t" * 81, goal), "physics")
+
     def test_a_contradictory_start_is_refused(self):
         program = self.UNKNOWNS + theorem("goal", "joined([], [(y, 1), (u, 1)], start=[y == 0, y == 1], always=[u >= 0])")
         with self.assertRaisesRegex(Invalid, "No consistent case"):
