@@ -311,12 +311,13 @@ class Goal:
             said = {identity(c) for c in start + throughout}
             moving = [c for c in given if prover._mentions(c.of, rates) and identity(c) not in said]
             if moving:
-                # A condition on a moving quantity in given is a domain constraint: it holds at every
-                # moment. Add it to throughout automatically rather than refusing the program.
-                for c in moving:
-                    if identity(c) not in {identity(t) for t in throughout}:
-                        if isinstance(c, prover.Claim):
-                            throughout = throughout + [c]
+                # It can't be moved to throughout for the writer: totum's own statement of this goal would not say it,
+                # so no proof of the goal as written could match, and a starting state such as x == 0 would be
+                # published as true at every moment.
+                raise Invalid(f"given has the condition {moving[0]}, which is about a moving quantity, and the goal "
+                              "would leave it out. A starting state goes in start of joined([], rates, start=[...], "
+                              "always=[...]), and what holds at every moment in throughout. A condition that start or "
+                              "throughout also says is kept; in lasts, always and never_falls are the start.")
         require(any(prover._mentions(c.of,rates) for c in conclusion + goal),
                 "The conclusion must constrain at least one moving quantity.")
         still = {n.number for n in prover._unknowns_in(followed + [c.of for c in assumptions]) if n.number not in rates}
