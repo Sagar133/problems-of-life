@@ -149,6 +149,19 @@ def stays():
         program = head + goal.format("x == 0")
         self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
 
+    def test_happens_example_is_a_state_its_proof_has_to_pass(self):
+        # At every state where the goal is not met, totum's happens shows that counts_down is at least zero
+        # and falls at a rate of at least by. The example is such a state, so a goal where either fails
+        # there is false as stated, as the published goal of #97 was.
+        head = 'from totum import *\nx = unknown("x")\nv = unknown("v")\n@theorem\ndef arrives():\n    return '
+        rates = "[(x, v), (v, 0 * v)]"
+        for goal in (f"happens(x > 10, {rates}, counts_down=10 - x, by=1, example=[x == 0, v == 0])",
+                     f"happens(x > 10, {rates}, counts_down=5 - x, by=1, throughout=[v >= 1], example=[x == 6, v == 1])"):
+            with self.subTest(goal=goal), self.assertRaisesRegex(Invalid, "fall at a rate of at least by"):
+                check(head + goal + "\n", "physics")
+        program = head + f"happens(x > 10, {rates}, counts_down=10 - x, by=1, throughout=[v >= 1], example=[x == 0, v == 1])\n"
+        self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
+
     def test_motion_example_names_a_starting_state(self):
         # The hard conditions are in throughout, not in given, as in the three-body goal of #80. totum's
         # happens and lasts take their own example= for that, and so does the checker.
