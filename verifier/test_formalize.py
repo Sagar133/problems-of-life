@@ -161,6 +161,9 @@ def stays():
                 check(head + goal + "\n", "physics")
         program = head + f"happens(x > 10, {rates}, counts_down=10 - x, by=1, throughout=[v >= 1], example=[x == 0, v == 1])\n"
         self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
+        # An example that gives no number for what only counts_down mentions doesn't settle it, and totum proves this.
+        program = head + "happens(x > 10, [(x, 1)], counts_down=11 - x + v * v, by=1, example=[x == 0])\n"
+        self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
 
     def test_motion_example_names_a_starting_state(self):
         # The hard conditions are in throughout, not in given, as in the three-body goal of #80. totum's
