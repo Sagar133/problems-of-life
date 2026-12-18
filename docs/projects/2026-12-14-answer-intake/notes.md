@@ -382,3 +382,15 @@ Answer intake limits reset hourly and allow 10 submissions for GitHub accounts u
   and `normal()` compares text. Such a problem's pin cannot be matched until the comparison or the pin changes.
 - `cli/pol.py` keeps its own one-sentence copy for its local check (line 1293); it is one file and cannot
   import the judge.
+
+## 2026-12-18: the checker says why totum could not read a goal (team#92)
+
+- On 18 Dec the pipeline's repair model (Claude Opus) rewrote two theory drafts, and the checker refused both
+  with one sentence, "Totum could not read the goal. Check the syntax, units and comparisons in the model."
+  Under it were two different causes: `unknown("hbar", "J*s")` (totum: "cannot read 'J*s' in the unit
+  'J*s'"; units take spaces, "J s") and `b = gamma / sqrt(T * rho)` above the theorem (totum: "'T rho >= 0'
+  does not hold in every case"; top-level lines run before `with given(...)`). The repair's second round is
+  shown only the checker's error, so it could not fix either.
+- `formalize.unreadable` now gives totum's own words for a `ChemError`, and the line for a `SyntaxError`, with
+  a hint for those two traps. Other exceptions (internals) keep the plain sentence. At most 480 bytes, as the
+  API refuses a checker error over 500. Tests: `UnreadableSaysWhy` in `verifier/test_formalize.py`.

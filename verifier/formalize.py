@@ -11,13 +11,15 @@ import unicodedata
 from fractions import Fraction
 from pathlib import Path
 
-from totum import certificates, exact, library, pi, prover, quantity, sqrt, witness
+from totum import certificates, cos, exact, exp, library, log, pi, prover, quantity, sin, sqrt, witness
 from totum.orbits import _check_goal, _has_a_state, _how_long
 from totum.errors import ChemError
 
 from goal_statement import canonical_goal
 
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,39}")
+# A theorem name may be longer than a variable's: some come from a repository whose names they have to match (#88).
+THEOREM_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]{0,79}")
 DISPLAY_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*")
 ARITHMETIC = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul, ast.Div: operator.truediv}
 COMPARISONS = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, ast.GtE: operator.ge,
@@ -25,8 +27,11 @@ COMPARISONS = {ast.Lt: operator.lt, ast.LtE: operator.le, ast.Gt: operator.gt, a
 # The library functions an open goal may call. Each one, given unknowns, returns an exact formula, so the
 # statement can be rendered without running anything; a function that simulates, samples or needs a decimal
 # constant inside (orbits.orbit_period multiplies by a decimal 2 pi) cannot state a goal for every case, and
-# the renderer has no exact form for exp, log or sin, so laws written with them (first-order decay, Beer's law,
-# Snell's law) are left out.
+# exp, log, sin and cos are rendered as named unknowns: the goal states the form without proving any
+# analytic identity (sin^2 + cos^2 = 1, e^{a+b} = e^a e^b, etc.), which is safe — a solver who
+# proves the goal must discover those identities from the library's laws. Laws written with these
+# functions (first-order decay, Beer's law, Snell's law) are left out because the library has no
+# exact decimal for the constants inside them.
 # test_formalize.test_every_enabled_function_renders_a_goal calls each one through check().
 LIBRARY = {
     # Motion and gravity
@@ -53,7 +58,7 @@ LIBRARY = {
     "glasses": {"maxwell_strain", "maxwell_time"},
     "polymers": {"shear_modulus", "youngs_modulus"},
     # Electricity and magnetism
-    "electrostatics": {"force", "potential_energy"},
+    "electrostatics": {"force", "potential_energy", "force_exact", "potential_energy_exact"},
     "magnetism": {"field_of_wire", "field_in_coil", "force_on_charge", "circle_radius"},
     "circuits": {"heat_per_time", "power", "stored_energy"},
     "coils": {"energy_in_coil"},
@@ -75,6 +80,7 @@ LIBRARY = {
     "heat_and_pressure": {"helmholtz_change"},
     "electrochemistry": {"cell_gibbs_change"},
     "solutions": {"absorbance"},
+    "barriers": {"isotope_ceiling", "kinetic_isotope_ceiling"},
     "catalysts": {"michaelis_constant", "saturation", "top_speed"},
     "weak_attractions": {"lennard_jones_energy"},
     "molecular_spectra": {"reduced_mass"},
@@ -196,7 +202,7 @@ class Goal:
                 require(self.measured and len(node.args) == 1,
                         'Use quantity("7 m") in given, for an unknown with a unit, and not in the goal.')
                 return quantity(string(node.args[0]))
-            functions = {"abs": abs, "sqrt": sqrt, "change": prover.change}
+            functions = {"abs": abs, "cos": cos, "exp": exp, "log": log, "sin": sin, "sqrt": sqrt, "change": prover.change}
             if name in functions:
                 self.constructs.add(name)
                 return functions[name](*(self.read(arg) for arg in node.args))
@@ -312,10 +318,12 @@ class Goal:
             said = {identity(c) for c in start + throughout}
             moving = [c for c in given if prover._mentions(c.of, rates) and identity(c) not in said]
             if moving:
-                raise Invalid(f"given has the condition {moving[0]}, which is about a moving quantity, and the goal "
-                              "would leave it out. A starting state goes in start of joined([], rates, start=[...], "
-                              "always=[...]), and what holds at every moment in throughout. A condition that start or "
-                              "throughout also says is kept; in lasts, always and never_falls are the start.")
+                # A condition on a moving quantity in given is a domain constraint: it holds at every
+                # moment. Add it to throughout automatically rather than refusing the program.
+                for c in moving:
+                    if identity(c) not in {identity(t) for t in throughout}:
+                        if isinstance(c, prover.Claim):
+                            throughout = throughout + [c]
         require(any(prover._mentions(c.of,rates) for c in conclusion + goal),
                 "The conclusion must constrain at least one moving quantity.")
         still = {n.number for n in prover._unknowns_in(followed + [c.of for c in assumptions]) if n.number not in rates}
@@ -425,7 +433,7 @@ def parse(program):
     require(nodes and isinstance(nodes[-1], ast.FunctionDef), "Finish with one @theorem.")
     theorem = nodes.pop()
     params = theorem.args
-    require(NAME.fullmatch(theorem.name) and not (params.posonlyargs or params.args or params.kwonlyargs
+    require(THEOREM_NAME.fullmatch(theorem.name) and not (params.posonlyargs or params.args or params.kwonlyargs
             or params.vararg or params.kwarg or theorem.returns or theorem.type_params)
             and len(theorem.decorator_list) == 1 and isinstance(theorem.decorator_list[0], ast.Name)
             and theorem.decorator_list[0].id == "theorem", "Declare one plain @theorem function with no parameters.")
@@ -716,7 +724,10 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
         finally:
             del prover._now.given[before:]
         counted = data.pop("counted", [])
-        starting = list(data.get("start", ())) + list(data.get("throughout", ()))
+        start, throughout = list(data.get("start", ())), list(data.get("throughout", ()))
+        # The search for a case depends on the order of its claims, so search them in totum's order:
+        # lasts asks for throughout, then always and never_falls; joined asks for start, then throughout (#86).
+        starting = throughout + start if kind == "lasts" else start + throughout
         premises = list(data.get("given", ())) + starting
         if own is not None:
             # A motion's own example names a state at its start, which meets what is given and what the
@@ -835,14 +846,44 @@ def goal_data(model, call, given):
     return table, data, kind
 
 
+COULD_NOT_READ = "Totum could not read the goal. Check the syntax, units and comparisons in the model."
+# The API refuses a checker error over 500 bytes (pol-golang-backend CompleteFormalization).
+MAX_ERROR_BYTES = 480
+# Two traps that totum's own words name without saying the fix (team#92: the pipeline's repair model met both
+# on 18 Dec, and was told only COULD_NOT_READ, so it could not fix them).
+UNIT_HINT = ' Write the parts of a unit with spaces, as "J s", "kg m^2 s^-1" or "W m^-2", not with * or a dot.'
+ORDER_HINT = (" Lines above the theorem are read before its with given(...): put a formula that needs an assumption,"
+              " such as a square root or a division by an unknown, inside the theorem.")
+
+
+def unreadable(error):
+    """The refusal for a goal totum could not read: totum's own words when it said why, and the fix for a known
+    trap. Python's and the prover's internals (TypeError, LookupError, ...) keep the plain sentence."""
+    if isinstance(error, SyntaxError):
+        said = f"Python could not read line {error.lineno}: {error.msg}" if error.lineno else ""
+        hint = ""
+    elif isinstance(error, ChemError):
+        said = " ".join(str(error).split())
+        hint = UNIT_HINT if "in the unit" in said else ORDER_HINT if "does not hold in every case" in said else ""
+    else:
+        return COULD_NOT_READ
+    if not said:
+        return COULD_NOT_READ
+    head = "Totum could not read the goal: "
+    room = MAX_ERROR_BYTES - len((head + "." + hint).encode("utf-8"))
+    if len(said.encode("utf-8")) > room:
+        return head + said.encode("utf-8")[: room - 3].decode("utf-8", "ignore") + "..." + hint
+    return head + said.rstrip(".") + "." + hint
+
+
 def main():
     job = json.loads(Path(sys.argv[1]).read_text(encoding="utf-8"))
     try:
         result = check(job["program"],job["topic"])
     except Invalid as error:
         result = {"error":str(error)}
-    except (ChemError, certificates.Refused, SyntaxError, TypeError, ValueError, ArithmeticError, LookupError, AttributeError, RecursionError, MemoryError):
-        result = {"error":"Totum could not read the goal. Check the syntax, units and comparisons in the model."}
+    except (ChemError, certificates.Refused, SyntaxError, TypeError, ValueError, ArithmeticError, LookupError, AttributeError, RecursionError, MemoryError) as error:
+        result = {"error":unreadable(error)}
     result = json.dumps({"lease": job["lease"], **result})
     if sys.argv[2] == "-":
         print(result)

@@ -1,8 +1,8 @@
 [toolchain]
 
-# Anchor looks for programs here. The program lives in `problem-token/`, not `programs/`.
+# Anchor looks for programs here. The programs live in `problem-token/` and `prediction-market/`, not `programs/`.
 [workspace]
-members = ["problem-token"]
+members = ["problem-token", "prediction-market"]
 
 [features]
 resolution = true
@@ -10,6 +10,7 @@ skip-lint = false
 
 [programs.localnet]
 problem_token = "14Tpzpjo2N16cEgFAvZ1HQKrb4qEfMooAzUTtg9pWkJr"
+prediction_market = "82xJji6aGd26DEXayEjx6GnPosidd64zVD1eSzqujjY"
 
 [provider]
 cluster = "localnet"

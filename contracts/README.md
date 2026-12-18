@@ -1,10 +1,15 @@
 # contracts
 
-Solana programs for Problems of Life. This folder is one Anchor workspace.
+### Solana programs for Problems of Life. 
+
+This folder is one Anchor workspace. This repo contains source for a prediction market and a launchpad where the fees from it is used to buyback and burn [`TINY - 2AF7CqwieUjUPALL7icuZtL3X7wENdjUjGBMmfV2pump`](https://pump.fun/coin/2AF7CqwieUjUPALL7icuZtL3X7wENdjUjGBMmfV2pump).
 
 | Program | What it is |
 |---|---|
 | `problem-token/` | Launches one token per problem into a Meteora DAMM v2 pool and sends the pool's trading fees to the bounty |
+| `prediction-market/` | Yes/no markets paid in SOL. A 3% fee on every bet, split like the token fees. See [prediction-market](#prediction-market) |
+
+
 
 A new program goes in its own folder next to it, and in the `members` list in `Cargo.toml`.
 
@@ -12,6 +17,51 @@ Nothing here decides who is paid for an answer. That stays with the verifier and
 process (`docs/answer-protocol.md`). These programs only make a token and move its fees.
 Copy about a token follows `docs/brand/2026-12-11-approved-claims.md`: a token is not a claim that
 a problem will be solved.
+
+## prediction-market
+
+Both programs are upcoming: they are tested here and neither is deployed. This one is the simple
+kind of market, a **pari-mutuel pool**. People bet SOL on Yes or No until the close. After the
+resolver says which side won, the winners share the whole pool by what they put in. There is no
+price curve and positions cannot be traded.
+
+| Call | Who | What it does |
+|---|---|---|
+| `init_config` | The admin, once | Sets the resolver, the fee (300 basis points, 3%) and the fee split |
+| `set_split`, `set_fee`, `set_resolver` | The admin | Changes those; they apply from then on. The fee is capped at 10% |
+| `create_market` | The resolver | Opens a market with an id (it may be a problem's id) and a close time |
+| `bet` | Anyone, before the close | Puts at least 0.001 SOL on Yes or No. A bettor may take both sides |
+| `resolve` | The resolver, after the close | Says which side won. If nobody bet on that side, the market is voided |
+| `void` | The resolver, while open | Calls the market off: every stake comes back |
+| `claim` | Each bettor | Pays what they are owed and closes their position (rent back). A loser gets only the rent |
+| `sweep_fees` | Anyone | Pays the fees taken so far by the split |
+
+**Fees.** The 3% is taken off each bet when it is placed and kept in the market account, apart
+from the pools. `sweep_fees` pays it out, in plain SOL, by the same split as the token fees: 40%
+treasury (and the rounding remainder), 50% solvers, 10% buyback and burn, set at `init_config` and
+changeable with `set_split`. The solvers' wallet and the buyback wallet are plain wallets for now.
+The solvers' share is not yet routed through a problem's Merkle distribution (`problem-token`); that
+comes later. A voided market keeps the fees already taken.
+
+**Payout.** A winner is paid `stake * (yes pool + no pool) / winning pool`, rounded down, where each
+stake is what was bet after the fee. A winner always gets back at least their stake. Rounding leaves
+at most a lamport per winner in the market account. The pools can never pay out more than they hold,
+and `sweep_fees` can never touch them (`tests/props.rs`, `tests/market.rs`).
+
+**What it trusts.** The resolver decides what happened, and can resolve wrongly or void a market.
+Nothing on chain checks the outcome. Put the resolver key behind the same review as solver payouts.
+`create_market` is resolver-only so nobody can open a market under a problem's id first.
+
+**What it does not do.** No odds before the close, no early exit, no liquidity. Not audited. The
+program id is a development key. Betting on outcomes is regulated in many places: get the legal read
+before it is public. The checks are the property tests (`tests/props.rs`) and 13 LiteSVM tests
+(`tests/market.rs`); there are no Kani proofs or fuzz test for this program yet.
+
+```sh
+cd contracts
+cargo build-sbf                          # target/deploy/prediction_market.so
+cargo test -p prediction-market          # needs only the .so above
+```
 
 ## problem-token
 

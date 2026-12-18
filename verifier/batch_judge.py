@@ -72,6 +72,7 @@ MAX_TEXT_CHARS = 50_000
 # A name that certificates.py prints as it is must be plain, so that it cannot pass for statement text.
 PLAIN_NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*(?: [A-Za-z0-9_]+)*")
 MAX_NAME_CHARS = 40
+MAX_THEOREM_NAME_CHARS = 80  # a theorem name may be longer than an unknown's (#88)
 # The steps that name another statement by its number, and how long each is: ["use", statement,
 # which, into, given, bounds] and ["kept", statement, which, at, names, given, each]. A link of
 # `joined`, {"statement": statement, ...}, names one too.
@@ -474,8 +475,8 @@ def distrust(name: str, data: dict, theorem: dict, shown: list[list[str]]) -> st
       `goal`, which is where every rule of certificates.py keeps what it shows.
     """
     statements = data["statements"]
-    if not is_plain(name):
-        return not_plain(f"the theorem is named {name!r:.60}")
+    if not is_plain(name, MAX_THEOREM_NAME_CHARS):
+        return not_plain(f"the theorem is named {name!r:.100}", MAX_THEOREM_NAME_CHARS)
     for number in theorem["shows"]:
         seen: set[str] = set()
         for atom in statements[number]["atoms"]:
@@ -496,15 +497,15 @@ def distrust(name: str, data: dict, theorem: dict, shown: list[list[str]]) -> st
     return None
 
 
-def not_plain(what: str) -> str:
+def not_plain(what: str, most: int = MAX_NAME_CHARS) -> str:
     return (
         f"The certificate uses a name that is not plain text, so its statement cannot be trusted: {what}. "
-        f"A name has letters, digits and _, single spaces between words, and at most {MAX_NAME_CHARS} characters."
+        f"A name has letters, digits and _, single spaces between words, and at most {most} characters."
     )
 
 
-def is_plain(name: object) -> bool:
-    return isinstance(name, str) and len(name) <= MAX_NAME_CHARS and PLAIN_NAME.fullmatch(name) is not None
+def is_plain(name: object, most: int = MAX_NAME_CHARS) -> bool:
+    return isinstance(name, str) and len(name) <= most and PLAIN_NAME.fullmatch(name) is not None
 
 
 def printed_name(atom: object) -> object:

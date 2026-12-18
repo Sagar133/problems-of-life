@@ -589,6 +589,16 @@ class FormalizeJoined(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, "does not meet the assumptions, start and throughout"):
             check(head + theorem("goal", wrong), "physics")
 
+    def test_a_theorem_name_may_have_80_characters(self):
+        # Some theorem names in the three-body repository are longer than 40 characters, and a goal's
+        # name has to match its repository's (#88). A variable's name stays at 40.
+        goal = "joined([], [(y, 1), (u, 1)], start=[y == 0], always=[y >= 0])"
+        name = "the_pull_of_three_bodies_keeps_the_energy_below"  # 47 characters
+        self.assertTrue(check(self.UNKNOWNS + theorem(name, goal), "physics")["statement"].startswith(name + "\n"))
+        self.assertTrue(check(self.UNKNOWNS + theorem("t" * 80, goal), "physics")["statement"].startswith("t" * 80 + "\n"))
+        with self.assertRaisesRegex(Invalid, "plain @theorem"):
+            check(self.UNKNOWNS + theorem("t" * 81, goal), "physics")
+
     def test_a_contradictory_start_is_refused(self):
         program = self.UNKNOWNS + theorem("goal", "joined([], [(y, 1), (u, 1)], start=[y == 0, y == 1], always=[u >= 0])")
         with self.assertRaisesRegex(Invalid, "No consistent case"):
@@ -596,6 +606,17 @@ class FormalizeJoined(unittest.TestCase):
         # always is the conclusion: it is not counted as assumed, so a conclusion that the start rules out is fine.
         fine = self.UNKNOWNS + theorem("goal", "joined([], [(y, 1), (u, 1)], start=[y == 0], always=[y > 5])")
         self.assertIn("so, from then on: y - 5 > 0", check(fine, "physics")["statement"])
+
+    def test_lasts_searches_for_a_case_in_totums_order(self):
+        # The search for a case depends on the order of its claims. totum's lasts searches throughout
+        # first, and refuses this goal; the checker has to refuse it too, or the published goal can't
+        # be run by any solver (#86). With an example, both accept it.
+        head = 'from totum import *\nx = unknown("x")\ny = unknown("y")\nz = unknown("z")\n'
+        goal = "lasts([(x, 1), (y, 0), (z, 0)], always=[x > 0], throughout=[y * z == 7, y - z == 6]"
+        with self.assertRaisesRegex(Invalid, "No consistent case"):
+            check(head + theorem("goal", goal + ")"), "physics")
+        program = head + theorem("goal", goal + ", example=[x == 1, y == 7, z == 1])")
+        self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
 
     def test_a_proof_with_another_statement_does_not_match(self):
         rates = "[(y, 1), (u, 1)]"
@@ -1212,6 +1233,49 @@ class StarterSize(unittest.TestCase):
                    + f"with given(x > 0): {body}; return show({total} > 0)\n")
         with self.assertRaisesRegex(Invalid, "over 32 KiB: .*indent"):
             check(program, "physics")
+
+
+
+class UnreadableSaysWhy(unittest.TestCase):
+    """A goal totum cannot read is refused with totum's words and the fix, not one sentence for every cause
+    (team#92). The two cases are the pipeline's own repairs of 18 Dec, cut down."""
+
+    def refusal(self, program):
+        from formalize import unreadable
+        try:
+            check(program, "physics")
+        except Invalid:
+            raise
+        except Exception as error:  # what main() catches
+            return unreadable(error)
+        self.fail("the program was accepted")
+
+    def test_a_unit_written_with_a_star(self):
+        program = ('from totum import *\nhbar = unknown("hbar", "J*s")\nx = unknown("x")\n\n@theorem\ndef g():\n'
+                   '    with given(x > 0, hbar > quantity("0 J s")):\n        return show(x * x > 0)\n')
+        why = self.refusal(program)
+        self.assertIn("cannot read 'J*s' in the unit 'J*s'", why)
+        self.assertIn('as "J s"', why)
+        self.assertTrue(why.startswith("Totum could not read the goal: "), why)
+
+    def test_a_square_root_above_the_given(self):
+        program = ('from totum import *\nT = unknown("T", "N")\nrho = unknown("rho", "kg/m")\nb = sqrt(T * rho)\n\n'
+                   '@theorem\ndef g():\n    with given(T > 0, rho > 0):\n        return show(b * b > 0)\n')
+        why = self.refusal(program)
+        self.assertIn("does not hold in every case", why)
+        self.assertIn("Lines above the theorem are read before its with given(...)", why)
+
+    def test_the_error_fits_the_api_and_internals_stay_plain(self):
+        from totum.errors import ChemError
+        from formalize import COULD_NOT_READ, MAX_ERROR_BYTES, unreadable
+        long = unreadable(ChemError("cannot read 'é" + "x" * 2000 + "' in the unit 'q'"))
+        self.assertLessEqual(len(long.encode("utf-8")), MAX_ERROR_BYTES)
+        self.assertTrue(long.endswith("not with * or a dot."), long)
+        self.assertIn("...", long)
+        self.assertEqual(unreadable(TypeError("'NoneType' object is not callable")), COULD_NOT_READ)
+        self.assertEqual(unreadable(ChemError("")), COULD_NOT_READ)
+        self.assertEqual(unreadable(SyntaxError("invalid syntax", ("<unknown>", 3, 1, "x ="))),
+                         "Totum could not read the goal: Python could not read line 3: invalid syntax.")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,38 @@
+[package]
+name = "prediction-market"
+version = "0.1.0"
+description = "Simple yes/no prediction markets. A 3% fee on every bet is split between the treasury, the solvers and a buyback wallet"
+edition = "2021"
+publish = false
+
+[lib]
+crate-type = ["cdylib", "lib"]
+name = "prediction_market"
+
+[features]
+default = []
+cpi = ["no-entrypoint"]
+no-entrypoint = []
+no-idl = []
+no-log-ix-name = []
+custom-heap = []
+custom-panic = []
+anchor-debug = []
+idl-build = ["anchor-lang/idl-build"]
+
+[dependencies]
+anchor-lang = { version = "1.2.1", features = ["init-if-needed"] }
+
+[dev-dependencies]
+proptest = "1.12"
+litesvm = "0.18"
+solana-keypair = "3"
+solana-signer = "3"
+solana-transaction = "4"
+solana-message = "4"
+solana-account = "4"
+solana-clock = "3"
+
+# The Solana build sets `target_os = "solana"`, which rustc does not know yet.
+[lints.rust]
+unexpected_cfgs = { level = "warn", check-cfg = ['cfg(target_os, values("solana"))'] }

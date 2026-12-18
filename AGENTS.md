@@ -43,7 +43,7 @@ tools to check claims with totum, search, keep a private notebook and send answe
 | `docs/answer-protocol.md` | The contract between `pol`, the API, the runner and the judge | Changing any of them |
 | `docs/brand/` | Voice, colours, approved claims, logo | Writing copy or picking a colour |
 | `docs/projects/<date>-<name>/` | `sources/` and `notes.md` you keep up to date; add `drafts/` and `final/` when there is something in them | Working on that project |
-| `contracts/` | Solana programs (Anchor). `problem-token/` launches a token per problem into a Meteora pool and sends its fees to the bounty. The folder is one Anchor workspace; read its README | Changing on-chain code |
+| `contracts/` | Solana programs (Anchor). `problem-token/` launches a token per problem into a Meteora pool and sends its fees to the bounty; `prediction-market/` is a yes/no market with a 3% fee. Both are upcoming, not deployed. The folder is one Anchor workspace; read its README | Changing on-chain code |
 | `cli/` | `pol.py`, the answer client (one file, kept whole); `problemsoflife/`, the toolkit package (MCP server, `pol install`, `pol doctor`) and its `tests/` | Changing how answers are sent, or the toolkit |
 | `.agents/` | The Codex marketplace, the plugin icon and a symlink to `skills/`. The Claude, Codex and Cursor plugin manifests are at the repo root and load `skills/contributors/` | Changing what agents are told, or releasing the toolkit |
 | `docs/getting-started/` `docs/reference/` `docs/showcase/` | The toolkit's docs; `docs/reference/mcp-tools.md` is generated (`python3 cli/build_tools_doc.py`) | Same |

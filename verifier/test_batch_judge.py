@@ -356,6 +356,10 @@ def check_trust_rules() -> None:
     assert "not plain" in why([{"name": "x"}, {"whole": "n'"}]), "the name of a whole unknown is printed too"
     assert "two unknowns" in why([{"name": "x"}, {"whole": "x"}])
     assert "not plain" in why([{"name": "x"}], name=THEOREM + "\n")
+    # A theorem name may have up to 80 characters, an unknown's up to 40 (#88).
+    assert why([{"name": "x"}], name="t" * 80) is None, "an 80-character theorem name was refused"
+    assert "at most 80 characters" in why([{"name": "x"}], name="t" * 81)
+    assert "at most 40 characters" in why([{"name": "x" * 41}], name="t" * 80)
     assert "control character" in why([{"name": "x"}], lines=("so: x\t> 0",))
     assert "concludes nothing" in why([{"name": "x"}], always=())
     assert why([{"name": "x"}], always=(), goal=([">", []],)) is None, "a goal is a conclusion"

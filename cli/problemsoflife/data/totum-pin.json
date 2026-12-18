@@ -1,5 +1,5 @@
 {
- "commit": "f7e2dec6bc6dd285d4b1c345e355072f04dedd27",
+ "commit": "efe46996697b4c3920f467b43ff81490e7704281",
  "version": "0.6.0",
  "license": "GPL-3.0 (totum); fetched at run time, not copied",
  "docs": [
@@ -95,6 +95,7 @@
   "carbon_acids": "src/lib/chemistry/carbon_acids.totum.py",
   "carbon_cations": "src/lib/chemistry/carbon_cations.totum.py",
   "catalysts": "src/lib/chemistry/catalysts.totum.py",
+  "central_pulls": "src/lib/motion/central_pulls.totum.py",
   "chaos": "src/lib/motion/chaos.totum.py",
   "charges_in_fields": "src/lib/fields/charges_in_fields.totum.py",
   "circuits": "src/lib/fields/circuits.totum.py",
