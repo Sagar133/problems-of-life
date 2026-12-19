@@ -829,13 +829,13 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
             # A state where the goal is not met, and counts_down is below zero or falls slower than by, is one
             # that no proof of happens can get past: the goal is false as stated (#97).
             # The example need not give a number for what only counts_down and by mention: then it doesn't say.
-            counts = True
-            if check_example and counted:
+            # Each is asked alone, so a number that one of them lacks doesn't hide that the other fails.
+            def holds(claim):
                 try:
-                    counts = meets(state, [*given, *starting, *before_goal, *counted])
+                    return meets(state, [*given, *starting, *before_goal, claim])
                 except Invalid:
-                    pass
-            require(counts,
+                    return True
+            require(not check_example or all(holds(claim) for claim in counted),
                     "At the example of happens, where the goal is not met, counts_down has to be at least zero and "
                     "fall at a rate of at least by. It does not, so no proof can show this goal. Choose another "
                     "counts_down and by, or check the example.")

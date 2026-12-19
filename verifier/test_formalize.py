@@ -164,6 +164,9 @@ def stays():
         # An example that gives no number for what only counts_down mentions doesn't settle it, and totum proves this.
         program = head + "happens(x > 10, [(x, 1)], counts_down=11 - x + v * v, by=1, example=[x == 0])\n"
         self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
+        # But it falls at the rate 1 whatever v is, so by=2 fails without a number for v too.
+        with self.assertRaisesRegex(Invalid, "fall at a rate of at least by"):
+            check(program.replace("by=1", "by=2"), "physics")
 
     def test_motion_example_names_a_starting_state(self):
         # The hard conditions are in throughout, not in given, as in the three-body goal of #80. totum's
