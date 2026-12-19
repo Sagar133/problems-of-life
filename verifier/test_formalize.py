@@ -445,6 +445,16 @@ def both_hold():
                     report = check_isolated(proofs, "both_hold", open_goal=True)
                     self.assertEqual(report["found"][0]["text"] == goal["statement"], verdict == "proved")
 
+    def test_says_what_a_law_takes_when_the_arguments_do_not_fit(self):
+        # Python's own TypeError reached the author as "could not read the goal", with no word on which call or why.
+        head = ('from totum import *\nmechanics = use("mechanics")\nm = unknown("m")\nv = unknown("v")\n'
+                "@theorem\ndef moving():\n    with given(m > 0, v > 0):\n        return show(mechanics.")
+        for call, count in (("momentum(m)", 1), ("momentum(m, v, v)", 3), ("momentum()", 0)):
+            with self.subTest(call=call), self.assertRaisesRegex(
+                    Invalid, rf"mechanics\.momentum takes mass, speed, in that order\. It was given {count}\."):
+                check(head + call + " > 0)\n", "physics")
+        self.assertIn("mechanics.momentum", check(head + "momentum(m, v) > 0)\n", "physics")["constructs"])
+
     def test_every_enabled_function_renders_a_goal(self):
         # Each enabled function, called with positive unknowns, must give a goal the renderer can state exactly.
         # These were enabled before this test and need inputs of a given shape: units (kinetic_energy,
