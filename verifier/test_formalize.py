@@ -387,6 +387,32 @@ def one_and_rising():
         self.assertEqual(result["statement"], proof_statement(mixed))
         self.assertTrue({"show", "reaches"} <= set(result["constructs"]))
 
+    def test_the_starter_says_when_a_law_states_more_than_the_goal(self):
+        # Newton's kinetic energy is for slow bodies. At each call with an unknown speed totum states that the speed
+        # is in that range, beside the goal, so the goal's own body does not prove the goal. The formula does.
+        program = """from totum import *
+mechanics = use("mechanics")
+m = unknown("m", "kg")
+v = unknown("v", "m/s")
+@theorem
+def moving():
+    with given(m > 0, v > 0, v < quantity("29979245 m/s"), example=[m == quantity("1 kg"), v == quantity("1 m/s")]):
+        return show(mechanics.kinetic_energy(m, v) > 0)
+"""
+        goal = check(program, "physics")
+        self.assertIn("        # In the theorem, write out the formula of mechanics.kinetic_energy instead of calling it.",
+                      goal["starter"])
+        self.assertNotEqual(goal["statement"], proof_statement(program))
+        written_out = program.replace("mechanics.kinetic_energy(m, v)", "m * v ** 2 / 2")
+        self.assertEqual(goal["statement"], proof_statement(written_out))
+        # A law without a range states nothing more.
+        for call in ("mechanics.momentum(m, v) > 0", "mechanics.work(m, v) > 0"):
+            other = program.replace("mechanics.kinetic_energy(m, v) > 0", call)
+            with self.subTest(call=call):
+                goal = check(other, "physics")
+                self.assertNotIn("write out the formula", goal["starter"])
+                self.assertEqual(goal["statement"], proof_statement(other))
+
     def test_one_goal_renders_as_before(self):
         # A single goal is rendered exactly as it was before several goals were allowed, so pinned problems stay.
         from goal_statement import canonical_goal

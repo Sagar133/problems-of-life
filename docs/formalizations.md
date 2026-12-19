@@ -204,7 +204,9 @@ A claim with several parts states them together, joined with `and`, up to 8:
 and share the theorem's `given`. Each part is rendered as one block, and the blocks are sorted, so the
 pinned statement does not depend on the order in which they are written. A proof shows every part and
 nothing else in that theorem, in any order: a proof of some of the parts, or with an extra `show`,
-proves a different statement. Put helper facts in other theorems or in `show(..., using=[...])`. With one
+proves a different statement. Put helper facts in other theorems or in `show(..., using=[...])`. A library
+law with a range, such as `mechanics.kinetic_energy`, adds such a part when it is called in the proof; the
+starter then says to write out its formula instead. With one
 part the statement is exactly what it was before. More elaborate Totum models go through the same
 pipeline: propose the full program with `pol propose`. When you use `reaches`, distinguish the search
 interval from a mathematical deadline in the statement.

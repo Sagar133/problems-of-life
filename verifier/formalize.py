@@ -14,6 +14,7 @@ from pathlib import Path
 from totum import certificates, cos, exact, exp, library, log, pi, prover, quantity, sin, sqrt, witness
 from totum.orbits import _check_goal, _has_a_state, _how_long
 from totum.errors import ChemError
+from totum.evidence import gather, shown_here
 
 from goal_statement import canonical_goal
 
@@ -138,6 +139,8 @@ class Goal:
         self.names = set()
         self.forces = {}
         self.perturb = perturb
+        # The library calls that show something of their own, such as that a speed is slow enough for Newton.
+        self.says_more = set()
         # True while given is read, in its assumptions or its example: only there may a number
         # carry its unit, as in quantity("7 m"). The goal itself stays unit-free, so what gets
         # pinned reads the same whatever units the ranges were measured in.
@@ -227,8 +230,12 @@ class Goal:
         program = string(module.args[0]) if len(module.args) == 1 else ""
         name = node.func.attr
         require(name in LIBRARY.get(program, ()), "That library function is unavailable for open goals.")
-        result = getattr(self.get(node.func.value.id), name)(*(self.read(arg) for arg in node.args))
+        law, values = getattr(self.get(node.func.value.id), name), [self.read(arg) for arg in node.args]
         construct = f"{program}.{name}"
+        with gather(construct):
+            result = law(*values)
+            if shown_here():
+                self.says_more.add(construct)
         self.constructs.add(construct)
         if program == "interacting_bodies" and name in ("gravity", "spring"):
             self.forces[id(result)] = construct
@@ -605,6 +612,8 @@ def check(program, topic):
                                             for n in nodes), f"Do not name anything {goal}.")
     comment = "".join(text for word, text in (("joined", JOINED_COMMENT), ("tells", TELLS_COMMENT))
                       if any(call.func.id == word for call in calls))
+    if model.says_more:
+        comment += SAYS_MORE_COMMENT.format(", ".join(sorted(model.says_more)))
     # The starter is the author's own text, so the comments stay. What is published must be what was checked:
     # its code has to be the code of the old, rebuilt-from-the-tree starter, whatever the text around it.
     starter = kept_starter(program, goal, comment)
@@ -733,6 +742,11 @@ JOINED_COMMENT = ("# The empty list in joined([], ...) is where your theorems go
 
 TELLS_COMMENT = ("# The goal has the answers, and no method. Give your own in method=..., with begins, keeps, counts_down\n"
                  "# and by if it goes on. Prove what each answer says in theorems above, and name them in because.\n")
+
+
+# A theorem states all that it shows, and the judges take only a proof that states the goal and nothing else.
+SAYS_MORE_COMMENT = ("# In the theorem, write out the formula of {} instead of calling it. With the call,\n"
+                     "# totum also states that the law is in its range, and then the proof states more than the goal.\n")
 
 
 def kept_starter(program, goal, comment):
