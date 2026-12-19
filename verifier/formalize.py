@@ -835,6 +835,15 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
                         "No consistent case was found for the assumptions and starting conditions. If there is one, "
                         + (f"name it with {kind}(..., example=[x == 2, ...])." if starting
                            else "name it with given(..., example=[x == 2, ...])."))
+        if kind == "show" and check_example:
+            # totum names a case where a claim of show is false, if a short search finds one. Such a goal is
+            # false as stated, and no answer could ever prove it, so it is refused before it is published.
+            for claim in data["always"]:
+                case = prover._a_case([*data["given"], claim.opposite()])
+                require(case is None,
+                        f"The goal is false as stated: '{claim}' does not hold for "
+                        f"{prover._spoken(case) if case else 'any case'}, which meets every assumption. "
+                        "Add the assumption that rules this case out, or correct the claim.")
         for field in ("given", "always", "start", "throughout", "goal"):
             data[field] = [table.claim(claim) for claim in data.get(field, ())]
         if "endings" in data:

@@ -30,6 +30,9 @@ example=[x == 7, y == 1]):`. The example gives one exact number for each unknown
 with its unit when the unknown has one: `example=[x == quantity("7 m")]`. Use only names defined above
 the theorem. The example goes into the starter unchanged and is not part of the rendered goal.
 
+For a `show` goal the checker also looks, as briefly as totum does, for a case that meets the assumptions and
+makes a claim false. If it finds one, it refuses the goal and names the case: no answer could prove it.
+
 A motion is checked the same way: some state has to meet what is given, what it starts from and its
 `throughout`. When those conditions are hard to hit, give `lasts`, `happens` or `joined` its own example of a
 starting state, as totum does: `happens(..., throughout=[...], example=[x == 0, y == 7])`.

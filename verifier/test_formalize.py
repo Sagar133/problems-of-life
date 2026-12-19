@@ -140,6 +140,19 @@ def stays():
 """
         self.assertIn("interacting_bodies.gravity", check(program, "astronomy")["constructs"])
 
+    def test_a_show_goal_with_a_counterexample_is_refused(self):
+        # No answer can prove a claim that is false in a case its assumptions allow, as in the published
+        # c-106a3ef7223c: nothing there keeps the final black hole from being smaller than the first two.
+        head = 'from totum import *\na = unknown("a")\nb = unknown("b")\nc = unknown("c")\n@theorem\ndef goal():\n'
+        area = "show(c**2 >= a**2 + b**2)"
+        for given, goal in (("a > 0, b > 0, c > 0, example=[a == 10, b == 10, c == 15]", area),
+                            ("a > 0, b > 0, c > 0", "show(a + b > 0) and " + area)):
+            with self.subTest(goal=goal), self.assertRaisesRegex(Invalid, "false as stated: .* does not hold for a = "):
+                check(head + f"    with given({given}):\n        return {goal}\n", "physics")
+        # With the assumption that was missing, the goal is true, and what is published is what totum proves.
+        program = head + "    with given(a > 0, b > 0, c >= a + b):\n        return " + area + "\n"
+        self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
+
     def test_happens_example_comes_before_the_goal(self):
         # totum adds the goal's opposite before it checks a happens example: x == 10 already meets x >= 10.
         head = 'from totum import *\nx = unknown("x")\n@theorem\ndef arrives():\n    return '
@@ -269,7 +282,7 @@ radius = unknown("R", "m")
 speed = unknown("v", "m/s")
 @theorem
 def anything():
-    with given(pull > 0, radius > 0):
+    with given(pull > 0, radius > 0, speed > 0):
         escape = orbits.escape_speed(pull, radius)
         return show(speed + escape - escape > 0)
 """
