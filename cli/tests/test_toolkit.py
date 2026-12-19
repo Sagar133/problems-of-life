@@ -159,6 +159,16 @@ class CatalogTest(unittest.TestCase):
         self.assertIn("docs/learn.md", pin["docs"])
         self.assertIn("kinetics", pin["library"])
 
+    def test_the_site_names_the_pinned_librarys_size(self):
+        # The README and the site's text for agents (en.json, read by the API's llms.txt) say how many programs
+        # the library has. Moving the pin can change that, so they must follow the snapshot.
+        pin = json.loads((CLI / "problemsoflife/data/totum-pin.json").read_text(encoding="utf-8"))
+        want = f"its library of {len(pin['library'])} programs"
+        for path in ("README.md", "web/src/shared/i18n/dictionaries/en.json"):
+            text = (REPO / path).read_text(encoding="utf-8")
+            with self.subTest(path=path):
+                self.assertEqual(re.findall(r"its library of \d+ programs", text), [want])
+
 
 class ReviewTest(unittest.TestCase):
     def refused(self, program: str) -> str:

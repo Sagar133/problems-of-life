@@ -20,7 +20,9 @@ metadata:
    the checker refuses it. `reaches` refuses it in any case. Say where the motion starts with
    `joined([], rates, start=[...], always=[...], throughout=[...])`, whose empty list is where the
    solver's own theorems go. `joined` has no `once`, so "something happens in the end from this
-   start" cannot be stated yet. `happens` states it for every start, not for one you name.
+   start" cannot be stated with it. `happens` states it for every start, not for one you name. If the
+   question is whether one method can tell how any start ends, use `tells`, with one `ending` for each
+   answer: see [whether one method tells the end](../../../docs/formalizations.md#whether-one-method-tells-the-end-tells).
 3. Give `draft_formalization` the problem's `c-` ID, topic, scope and declarative program. Use named
    assignments, one `@theorem`, and a direct return of the open goal. A claim with several parts returns
    them all, joined with `and` (`return show(a) and show(b)`), so no part of the claim is left out. Inspect the proposed
