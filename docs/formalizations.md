@@ -92,6 +92,7 @@ sign, so prefer one where the roots allow it.
 | Eventual goal | `happens(goal, rates, counts_down=quantity, by=minimum_rate, throughout=[...])` |
 | Arrival | `reaches(rates, start=[...], goal=[...], within=search_interval)` |
 | Start and conclusion | `joined([], rates, start=[...], always=[...], throughout=[...], example=[...])` |
+| One method for every start | `tells(rates, start=[...], endings=[ending("...", says(...)), ...], example=[...])` |
 
 The open-goal format uses explicit `given` assumptions instead of the `above` shorthand. Totum's own
 docstring shows `unknown("m", "kg", above=0)`, but `unknown` takes its name and unit only, so a keyword
@@ -140,10 +141,63 @@ What it needs and does not do:
   it, as `lasts` does. totum prints that line only when a theorem in the proof follows that unknown, so
   the solver's theorem has to mention it too. An unknown that only `throughout` mentions is not said to
   stay one number.
-- No `once`. A claim such as "something happens in the end from this start" cannot be stated yet. A
+- No `once`. A claim such as "something happens in the end from this start" cannot be stated with it. A
   proof built on `happens`, `settles` or `once` prints a goal with a moment to wait for, and never
   matches a `joined` goal. `happens` states the claim only for every start, since it speaks of every motion
   that meets its `throughout`, and it cannot name a start.
+
+### Whether one method tells the end: `tells`
+
+Some questions ask for no single fact: "put in any exact start: is there one method that always stops and
+says rightly how it ends?" `tells` states that. It needs a totum that has the word; with an older one the
+checker says "The totum that the judges run has no tells yet."
+
+```python
+from totum import *
+x = unknown("x")
+w = unknown("w")
+a = unknown("a")
+N = unknown("N")
+R = unknown("R")
+gets_away = ending("it goes past every mark", says(once=[x > N], always=[x > N], for_each=[N]))
+stays = ending("it stays behind a mark", says(always=[x <= R]), some=[R])
+
+@theorem
+def it():
+    return tells([(x, w)], start=[x == a], endings=[gets_away, stays])
+```
+
+The checker renders this goal (copied from a run):
+
+```text
+it
+  x changes at the rate w
+  a, w are exact numbers, fractions such as 3/7, and never change
+  at first: -a + x == 0
+  there is one method of exact steps, the same for every such start, that always stops and gives one of these answers, which is then true of each motion from that start
+  the answer 'it goes past every mark' says that all of this is so
+  for each number N there is a moment, at the start or later, unless the motion ends first: -N + x > 0
+  from that moment on, for that N: -N + x > 0
+  the answer 'it stays behind a mark' says that there is a number R with which all of this is so
+  from the start on: R - x >= 0
+  # Totum open goal v1
+```
+
+- The goal has the answers and no method. The solver gives one in `method=`, and any method that totum can
+  check matches. It is not in the pinned text.
+- `start` gives each moving quantity one exact value, as in `x == a`. `given` may limit the exact numbers.
+  A condition in `given` on what moves only lets a formula be written down, such as a pull that divides by a
+  distance. It is not part of the goal, and the rendered text does not have it.
+- Each ending has a name in plain words, of at most 80 characters, and one or more `says`. `for_each=[N]` is
+  for any number, and `some=[R]` for a number that there is. Give `example` when the search finds no start.
+- Check that every start has a right answer, or no method can exist. Where two answers meet, let them
+  overlap: no method can tell "nearer than `d`" from "never nearer than `d`" when the motion only just gets
+  there, but it can tell "nearer than 1.01 `d`" from "never nearer than `d`".
+- "unless the motion ends first" makes an answer with `once` true of a motion that ends before that. Say in
+  the docstring when a motion can end.
+- "of each motion from that start" says nothing of a start at which the rates have no value, such as a
+  distance of 0 that a pull divides by. Any answer is right there, so leave such starts out with what is
+  given of the exact numbers, as in `a > 0` for a distance that starts at `a`.
 
 A claim with several parts states them together, joined with `and`, up to 8:
 `return show(part_a) and show(part_b)`. The parts may be of different kinds (`show(...) and reaches(...)`)

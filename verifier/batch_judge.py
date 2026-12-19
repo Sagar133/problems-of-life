@@ -472,7 +472,8 @@ def distrust(name: str, data: dict, theorem: dict, shown: list[list[str]]) -> st
       never have the same name.
     - No line has a control character, such as a line break.
     - Each statement the theorem shows or builds on concludes something: a claim in `always` or in
-      `goal`, which is where every rule of certificates.py keeps what it shows.
+      `goal`, which is where every rule of certificates.py but one keeps what it shows. "tells" keeps
+      it in `endings`, the answers that a method may give.
     """
     statements = data["statements"]
     if not is_plain(name, MAX_THEOREM_NAME_CHARS):
@@ -492,7 +493,7 @@ def distrust(name: str, data: dict, theorem: dict, shown: list[list[str]]) -> st
         return "The certificate's statement has a control character in a line, so it cannot be trusted."
     for number in closure(data, theorem):
         statement = statements[number]
-        if not (has_claims(statement, "always") or has_claims(statement, "goal")):
+        if not (has_claims(statement, "always") or has_claims(statement, "goal") or tells_something(statement)):
             return f"The certificate has a statement that concludes nothing: a {statement['rule']} statement with no claim."
     return None
 
@@ -520,6 +521,23 @@ def printed_name(atom: object) -> object:
 
 def has_claims(statement: dict, word: str) -> bool:
     return isinstance(statement.get(word), list) and len(statement[word]) > 0
+
+
+def tells_something(statement: dict) -> bool:
+    """Whether this is a `tells` statement in which each answer says something."""
+    endings = statement.get("endings")
+    return (
+        statement.get("rule") == "tells"
+        and isinstance(endings, list)
+        and bool(endings)
+        and all(
+            isinstance(one, dict)
+            and isinstance(one.get("says"), list)
+            and bool(one["says"])
+            and all(has_claims(part, "goal") or has_claims(part, "always") for part in one["says"])
+            for one in endings
+        )
+    )
 
 
 def closure(data: dict, theorem: dict) -> list[int]:

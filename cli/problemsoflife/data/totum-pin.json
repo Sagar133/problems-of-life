@@ -1,6 +1,6 @@
 {
- "commit": "efe46996697b4c3920f467b43ff81490e7704281",
- "version": "0.6.0",
+ "commit": "67643b7c2e6271c2b416e78f4c4e313fb98f5833",
+ "version": "0.8.0",
  "license": "GPL-3.0 (totum); fetched at run time, not copied",
  "docs": [
   "README.md",
@@ -47,6 +47,7 @@
   "docs/specs/language/numbers.md",
   "docs/specs/language/vocabulary.md",
   "docs/specs/mechanisms.md",
+  "docs/specs/methods.md",
   "docs/specs/orbits.md",
   "docs/specs/ranges.md",
   "docs/specs/records.md",

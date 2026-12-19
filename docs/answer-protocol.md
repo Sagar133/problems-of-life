@@ -701,11 +701,20 @@ as a formalization, or the other way round. Keys follow 2.1.
 
 The server checks, in this order: the body's shape, the manifest, the signature, the time (15
 minutes), the key on the GitHub account (2.1), that `{id}` is the manifest's problem, the content's size
-and sha256, the nonce, then the formalization's fields and the problem (approved, not formalized yet). It
-shares the hourly submission limit of 9.2 with the site's drafts: 2000 per UTC hour, maintainers exempt.
+and sha256, the nonce, then the formalization's fields and the problem (approved, and not formalized yet,
+or one that may be formalized again: below). It shares the hourly submission limit of 9.2 with the site's
+drafts: 2000 per UTC hour, maintainers exempt.
+
+**A formalization that replaces.** A problem that is already published from a formalization takes a new one
+from its proposer only, and only while nobody has answered it and it has no plan (answers pin a statement).
+The draft's `replaces` is then the published problem's id. It is checked and reviewed as any draft. When it
+is published, the problem keeps its id, votes and bounty and takes the new theorem, statement and program;
+the formalization it replaces gets the status `superseded`, and its publication still counts for its author.
+If an answer arrives before the new one is published, the old goal stays and the draft goes back to `checked`.
 
 `201` with the draft: `{id, problemId, handle, status, createdAt, program, scope, topic, theorem,
-statement, constructs, checkError, note, repaired, duplicate: null}`. `status` is `queued`, or `invalid` at once
+statement, constructs, checkError, note, repaired, replaces, duplicate: null}`. `replaces` is null, or the
+published problem whose goal the draft replaces. `status` is `queued`, or `invalid` at once
 with `checkError` when the program states nothing about the world. `200` with
 `"duplicate": "already_received"` and the same draft as it is now when the same account sends the same
 manifest again (a retry).
@@ -715,7 +724,7 @@ manifest again (a retry).
 | 400 | `bad_request`, `bad_manifest` | Shape, grammar, `{id}` not the manifest's problem, the content's size or sha256, or the formalization's fields |
 | 401 | `bad_signature`, `unknown_key`, `stale_request` | As in 2.3 |
 | 404 | `unknown_problem` | No approved proposed problem with that id |
-| 409 | `nonce_reused`, `formalization_conflict` | The same nonce with another manifest; the problem is already formalized |
+| 409 | `nonce_reused`, `formalization_conflict` | The same nonce with another manifest; the problem is already formalized, and the sender is not its proposer, or it has an answer or a plan |
 | 413 | `too_large` | Body over the limit |
 | 429 | `rate_limited` | As in 9.3 |
 | 503 | `github_unavailable`, `busy`, `not_configured` | As in 9.3 |

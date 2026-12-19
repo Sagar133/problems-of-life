@@ -178,9 +178,11 @@ def canonical_goal(certificates, name, raw):
     from functools import lru_cache
     import re
 
-    if raw["rule"] not in ("numbers", "lasts", "happens", "joined", "reaches") or raw.get("events"):
+    if raw["rule"] not in ("numbers", "lasts", "happens", "joined", "reaches", "tells") or raw.get("events"):
         return None
     statement = certificates._read_statement(raw)
+    # What a method may answer (totum's tells). A totum from before it has no such statements.
+    endings = getattr(statement, "endings", [])
     # What the printing leaves out or does not renumber makes the statement another one. A plain `joined`
     # (`joined([...], rates, start=, always=, throughout=)`) has no limits and no goal to wait for, and it
     # says that at once; one that waited (it built on `happens`), settled, or has `once` prints differently.
@@ -205,8 +207,22 @@ def canonical_goal(certificates, name, raw):
                              for term, value in atom.of.items()))
         return (atom.kind, terms)
 
+    # A certificate also has the atoms that only its proofs use, such as e to a power. They are in no words, so
+    # they are left out here: what is proved does not depend on how.
+    said = [poly for _, poly in [*statement.given, *statement.always, *statement.start, *statement.throughout,
+                                 *statement.goal, *(claim for one in endings for part in one.says
+                                                    for claim in [*part.goal, *part.always])]]
+    waiting = [*statement.rates, *statement.fixed, *(n for one in endings for n in one.some),
+               *(n for one in endings for part in one.says for n in part.each),
+               *(n for poly in [*said, *statement.rates.values()] for term in poly for n, _ in term)]
+    used = set()
+    while waiting:
+        index = waiting.pop()
+        if index not in used:
+            used.add(index)
+            waiting.extend(n for term in atoms[index].of for n, _ in term)
     try:
-        order = sorted(range(len(atoms)), key=key)
+        order = sorted(used, key=key)
     except (ValueError, RecursionError):
         return None
     by = {old: new for new, old in enumerate(order)}
@@ -217,12 +233,18 @@ def canonical_goal(certificates, name, raw):
     def claims(values):
         return [(op, formula(poly)) for op, poly in values]
 
+    def ending(one):
+        says = [replace(part, each={by[n] for n in part.each}, goal=claims(part.goal), always=claims(part.always))
+                for part in one.says]
+        return replace(one, some={by[n] for n in one.some}, says=says)
+
     stable = replace(statement,
                      atoms=[replace(atoms[n], of=formula(atoms[n].of)) for n in order],
                      given=claims(statement.given), always=claims(statement.always),
                      start=claims(statement.start), throughout=claims(statement.throughout),
                      goal=claims(statement.goal), rates={by[n]: formula(v) for n, v in statement.rates.items()},
-                     fixed={by[n] for n in statement.fixed})
+                     fixed={by[n] for n in statement.fixed},
+                     **({"endings": [ending(one) for one in endings]} if endings else {}))
     return name + "\n" + "\n".join("  " + line for line in certificates.in_words(stable)) + GOAL_MARKER
 
 
