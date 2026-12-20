@@ -653,11 +653,12 @@ def check(program, topic):
                                             for n in nodes), f"Do not name anything {goal}.")
     comment = "".join(text for word, text in (("joined", JOINED_COMMENT), ("tells", TELLS_COMMENT))
                       if any(call.func.id == word for call in calls))
-    if model.says_more:
-        comment += SAYS_MORE_COMMENT.format(", ".join(sorted(model.says_more)))
+    law_comment = SAYS_MORE_COMMENT.format(", ".join(sorted(model.says_more))) if model.says_more else ""
     # The starter is the author's own text, so the comments stay. What is published must be what was checked:
     # its code has to be the code of the old, rebuilt-from-the-tree starter, whatever the text around it.
-    starter = kept_starter(program, goal, comment)
+    starter = kept_starter(program, goal, comment + law_comment)
+    if law_comment and len(starter.encode()) > MAX_STARTER_BYTES:
+        starter = kept_starter(program, goal, comment)
     require(len(starter.encode()) <= MAX_STARTER_BYTES,
             f"The published goal would be over {MAX_STARTER_BYTES // 1024} KiB: shorten the comments, or write a body "
             "that shares a line with its colon on lines of its own, with less indent.")
@@ -806,7 +807,9 @@ def kept_starter(program, goal, comment):
     if comment:
         # What the goal leaves open is not a mistake: it does not know which theorems the proof builds on.
         returning = last.body[-1] if isinstance(last, ast.With) else last
-        at, indent = source.starts[returning.lineno - 1], source.indent(returning.lineno)
+        at = source.starts[returning.lineno - 1]
+        # Comment lines can use less indentation without changing the Python code.
+        indent = source.indent(returning.lineno)[:8]
         body = (text[body_start:at] + "".join(f"{indent}{c}\n" for c in comment.splitlines())
                 + text[at:body_end])
     prefix = text[:source.starts[source.tokens[decorator].start[0] - 1]]
