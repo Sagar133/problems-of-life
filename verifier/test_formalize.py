@@ -1486,6 +1486,22 @@ class UnreadableSaysWhy(unittest.TestCase):
         self.assertEqual(unreadable(SyntaxError("invalid syntax", ("<unknown>", 3, 1, "x ="))),
                          "Totum could not read the goal: Python could not read line 3: invalid syntax.")
 
+    def test_a_refusal_that_is_too_long_is_cut_to_what_the_api_takes(self):
+        # A counterexample can spell out many unknowns, and the API refuses a checker error over 500 bytes.
+        import formalize
+        from unittest import mock
+        said = "The goal is false as stated: the case is " + ", ".join(f"v{i} == 1/3" for i in range(300)) + " é"
+        with tempfile.TemporaryDirectory() as folder:
+            job, out = Path(folder, "job.json"), Path(folder, "out.json")
+            job.write_text(json.dumps({"program": "", "topic": "physics", "lease": "l"}), encoding="utf-8")
+            with mock.patch.object(formalize, "check", side_effect=Invalid(said)), \
+                    mock.patch.object(sys, "argv", ["formalize.py", str(job), str(out)]):
+                formalize.main()
+            result = json.loads(out.read_text(encoding="utf-8"))
+        self.assertLessEqual(len(result["error"].encode("utf-8")), formalize.MAX_ERROR_BYTES)
+        self.assertTrue(result["error"].startswith("The goal is false as stated"))
+        self.assertEqual(result["lease"], "l")
+
 
 @unittest.skipUnless(TELLS, "the totum installed here has no tells yet")
 class Tells(unittest.TestCase):

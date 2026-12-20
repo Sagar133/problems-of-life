@@ -417,3 +417,13 @@ range statement uses the goal-function starter, since Totum 0.10 rejects that st
 its starter includes the formula note.
 Calls in the theorem decorator's example run outside the theorem body. They leave the runnable
 starter and its guidance alone.
+
+## 2026-12-20 - Review follow-ups
+
+Went through the review feedback on #116 to #143 again. One item on a merged PR was still open: a refusal that
+quotes a counterexample (#140) was returned unbounded, and the API refuses a checker error over 500 bytes.
+`formalize.main` now cuts a refusal to `MAX_ERROR_BYTES`, as it already did for totum's own errors.
+
+## 2026-12-20 · PR #144 merge
+
+Kept the partial countdown example from main and the refusal byte limit notes from PR #144.
