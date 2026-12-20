@@ -446,6 +446,10 @@ def moving():
         self.assertNotEqual(goal["statement"], proof_statement(program))
         written_out = program.replace("mechanics.kinetic_energy(m, v)", "m * v ** 2 / 2")
         self.assertEqual(goal["statement"], proof_statement(written_out))
+        deeply_indented = program.replace("        return", " " * 11_000 + "return")
+        starter = check(deeply_indented, "physics")["starter"]
+        self.assertIn("write out the formula of mechanics.kinetic_energy", starter)
+        self.assertIn(" " * 11_000 + "return show", starter)
         # A law without a range states nothing more.
         for call in ("mechanics.momentum(m, v) > 0", "mechanics.work(m, v) > 0"):
             other = program.replace("mechanics.kinetic_energy(m, v) > 0", call)
