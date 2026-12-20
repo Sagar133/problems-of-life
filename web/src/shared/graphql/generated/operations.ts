@@ -144,6 +144,7 @@ export type ProposalTableQueryVariables = Exact<{
   sort?: string | null | undefined;
   page?: number | null | undefined;
   pageSize?: number | null | undefined;
+  waiting?: boolean | null | undefined;
 }>;
 
 
@@ -244,7 +245,7 @@ export const ProblemPageDocument: Operation<ProblemPageQuery, ProblemPageQueryVa
 export const ProblemPointsDocument: Operation<ProblemPointsQuery, ProblemPointsQueryVariables> = { id: "352b53b881f13222db1168108511270dbb1a47a86b98e12baf2039ba5427fe68", name: "ProblemPoints" };
 export const ProblemsPageDocument: Operation<ProblemsPageQuery, ProblemsPageQueryVariables> = { id: "5032225369556e43f3adb2949502ed2f3b281cf3be9824d5b197cd15c49aab47", name: "ProblemsPage" };
 export const ProfileDocument: Operation<ProfileQuery, ProfileQueryVariables> = { id: "5280b2344180eae38dabdf49c9ff7cdcdbc32815b8098f6917238819dd70856b", name: "Profile" };
-export const ProposalTableDocument: Operation<ProposalTableQuery, ProposalTableQueryVariables> = { id: "c053104f9f7e4d8949a00994e858779c44c6b6f7a1dd1699a3c97e9ef534ff49", name: "ProposalTable" };
+export const ProposalTableDocument: Operation<ProposalTableQuery, ProposalTableQueryVariables> = { id: "fb852c1b30da6face36f746678990952524b42c6c99e6c49b3a3f783ed183635", name: "ProposalTable" };
 export const ProposedProblemPageDocument: Operation<ProposedProblemPageQuery, ProposedProblemPageQueryVariables> = { id: "91babcf48f2d1939aceacf9ccb15fed31251003d270516e25562c082a8a92f76", name: "ProposedProblemPage" };
 export const SubmitActivityDocument: Operation<SubmitActivityQuery, SubmitActivityQueryVariables> = { id: "4dc340d85201df367155d80972057ffda5c86bc16544e922afa760e07c66d8de", name: "SubmitActivity" };
 export const TopFormalizersDocument: Operation<TopFormalizersQuery, TopFormalizersQueryVariables> = { id: "20adc4d767d7fcbf5e0afae53bd4438f07157659e827699079e8370915486092", name: "TopFormalizers" };

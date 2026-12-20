@@ -1,0 +1,42 @@
+# Fails a pull request while any reviewer, person or bot, still requests changes. The ruleset on main
+# makes this check required, so nothing merges over a "changes requested" verdict: the reviewer has to
+# approve, or the review has to be dismissed with a reason. It runs again on every review, so a
+# re-review clears it without a new push. A read-only token, and it runs only the two scripts in .github/scripts.
+name: Review gate
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, ready_for_review]
+  pull_request_review:
+    types: [submitted, edited, dismissed]
+
+permissions:
+  contents: read
+  pull-requests: read
+
+# Never cancel: a cancelled run is a failed required check.
+concurrency:
+  group: review-gate-${{ github.event.pull_request.number }}
+  cancel-in-progress: false
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  review-gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          sparse-checkout: .github/scripts
+          persist-credentials: false
+      - name: Gate tests
+        run: .github/scripts/test-review-gate.sh
+      - name: No changes requested
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh api "repos/$REPO/pulls/$PR/reviews" --paginate | .github/scripts/review-gate.sh
