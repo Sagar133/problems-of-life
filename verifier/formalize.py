@@ -844,14 +844,8 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
                     + (", or the goal is already met there." if before_goal else "."))
             # A state where the goal is not met, and counts_down is below zero or falls slower than by, is one
             # that no proof of happens can get past: the goal is false as stated (#97).
-            # The example need not give a number for what only counts_down and by mention: then it doesn't say.
-            # Each is asked alone, so a number that one of them lacks doesn't hide that the other fails.
-            def holds(claim):
-                try:
-                    return meets(state, [*given, *starting, *before_goal, claim])
-                except Invalid:
-                    return True
-            require(not check_example or all(holds(claim) for claim in counted),
+            require(not check_example or not any(
+                countdown_fails(state, [*given, *starting, *before_goal], claim) for claim in counted),
                     "At the example of happens, where the goal is not met, counts_down has to be at least zero and "
                     "fall at a rate of at least by. It does not, so no proof can show this goal. Choose another "
                     "counts_down and by, or check the example.")
@@ -985,6 +979,33 @@ def meets(example, claims):
         raise Invalid(f"Fix the example: {error}.") from None
     finally:
         prover._now.given[:] = before
+
+
+def countdown_fails(example, premises, claim):
+    """Whether the example establishes a failed countdown condition."""
+    try:
+        return not meets(example, [*premises, claim])
+    except Invalid:
+        # The premises already accepted the example, so this condition needs another number.
+        # Use the values that Totum read, with the last assignment winning if a name repeats.
+        values = {}
+        for assignment in example:
+            coefficients, constant = prover._linear_parts(assignment)
+            (name, coefficient), = coefficients.items()
+            values[name] = prover._formula(-constant / coefficient)
+
+    # Ask whether the condition fails for every value of the remaining names. Treat those
+    # names as moving so their initial bounds cannot be used for a countdown at a later time.
+    moving = prover._now.moving
+    prover._now.moving |= {name.number for name in prover._unknowns_in([claim.of])} - values.keys()
+    try:
+        remaining = prover._replaced(claim.of, values)
+        opposite = prover.Claim(remaining, claim.kind).opposite()
+        return opposite.proof(quickly=True) is not None
+    except ChemError:
+        return False
+    finally:
+        prover._now.moving = moving
 
 
 def check_astronomy(theorem, data, model, nodes, local, assumptions, call, example=()):
