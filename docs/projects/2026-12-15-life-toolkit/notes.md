@@ -196,3 +196,18 @@ searches `/api/catalog?q=` on the server instead of the top 25 of `/ranked`. New
 The judges pin totum 0.6.0, so `data/totum-pin.json` is regenerated (214 library programs, 71 doc
 pages, `f7e2dec`) and `check_claim` runs `uvx totum==0.6.0`. `draft_problem` says to keep the goal out of
 the theorem until it is proved (totum's ADR 67). Released by pushing the tag `cli-v0.4.1`.
+
+## 2026-12-20 — Check the local totum release
+
+`check_claim` checks the installed totum version in the isolated Python process before it runs the
+program. If the release differs from the judges’ pin, the tool reports the installed version and
+gives the pinned install command.
+
+The two reference pages (`what-it-can-check.md`, `totum-capabilities.md`) now name the 0.8.0 pin, `67643b7`,
+and its 215 library programs. A toolkit test reads the pin snapshot, so moving the pin fails it until the pages follow.
+
+## 2026-12-20 — Distinguish program exits from totum version errors
+
+The runner writes a version-gate file when totum is missing or mismatched. A program exit with
+status 78 follows the normal verdict path. A toolkit regression test covers a status 78 exit
+without the runner file.

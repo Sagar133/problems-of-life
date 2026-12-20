@@ -13,9 +13,11 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
+import venv
 from pathlib import Path
 from unittest import mock
 
@@ -169,6 +171,21 @@ class CatalogTest(unittest.TestCase):
             with self.subTest(path=path):
                 self.assertEqual(re.findall(r"its library of \d+ programs", text), [want])
 
+    def test_the_reference_pages_name_the_pinned_release_and_library(self):
+        # what-it-can-check.md and totum-capabilities.md describe the library at the pin, so they follow it.
+        pin = json.loads((CLI / "problemsoflife/data/totum-pin.json").read_text(encoding="utf-8"))
+        short = pin["commit"][:7]
+        count = len(pin["library"])
+        checks = {"docs/reference/what-it-can-check.md": [rf"library of {count} programs at the pinned release",
+                                                          rf"`src/lib` at `{short}`"],
+                  "docs/reference/totum-capabilities.md": [rf"pinned release \({re.escape(pin['version'])}, commit `{short}`\)",
+                                                          rf"^{count} programs\."]}
+        for path, patterns in checks.items():
+            text = (REPO / path).read_text(encoding="utf-8")
+            for pattern in patterns:
+                with self.subTest(path=path, pattern=pattern):
+                    self.assertRegex(text, re.compile(pattern, re.M | re.S))
+
 
 class ReviewTest(unittest.TestCase):
     def refused(self, program: str) -> str:
@@ -220,6 +237,40 @@ class CheckClaimTest(Isolated):
         self.assertEqual(result["verdict"], "refused")
         self.assertFalse(result["ran"])
         self.assertEqual(result["checked"], [])
+
+    def test_an_old_totum_in_the_selected_python_is_rejected(self):
+        env = self.dir / "old-totum"
+        venv.EnvBuilder(with_pip=False).create(env)
+        python = env / ("Scripts/python.exe" if os.name == "nt" else "bin/python")
+        site = subprocess.check_output(
+            [str(python), "-I", "-c", "import sysconfig; print(sysconfig.get_path('purelib'))"],
+            text=True,
+        ).strip()
+        dist = Path(site) / "totum-0.6.0.dist-info"
+        dist.mkdir()
+        (dist / "METADATA").write_text("Name: totum\nVersion: 0.6.0\n", encoding="utf-8")
+
+        with mock.patch.dict(os.environ, {"POL_TOTUM_PYTHON": str(python)}):
+            result = tools.call("check_claim", {"program": GOOD})
+
+        self.assertEqual(result["verdict"], "could_not_run")
+        self.assertFalse(result["ran"])
+        self.assertEqual(result["checked"], [])
+        self.assertIn("Installed totum version: 0.6.0", result["reason"])
+        self.assertIn(f"totum=={catalog.totum_version()}", result["reason"])
+
+    def test_version_error_status_alone_is_a_program_exit(self):
+        def run_program(command, *, cwd, output, wall_seconds):
+            output.write_text("program stopped early\n", encoding="utf-8")
+            return sandbox.VERSION_ERROR, 0, False
+
+        with mock.patch.object(sandbox.pol, "run_limited", side_effect=run_program):
+            result = tools.call("check_claim", {"program": GOOD})
+
+        self.assertEqual(result["verdict"], "could_not_run")
+        self.assertTrue(result["ran"])
+        self.assertEqual(result["checked"], [])
+        self.assertEqual(result["reason"], "totum did not finish: program stopped early")
 
     @needs_totum
     def test_a_true_claim_passes_and_is_reported_checked(self):

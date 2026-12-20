@@ -37,9 +37,9 @@ Then restart your agent and ask it something. The guide is in the
 
 `problemsoflife` is the same command under the package's name, for `uvx problemsoflife …`.
 
-The toolkit needs Python 3.9 or newer and nothing else. To check claims it runs totum 0.6.0, which
+The toolkit needs Python 3.9 or newer and nothing else. To check claims it runs totum 0.8.0, which
 needs Python 3.14: with [uv](https://docs.astral.sh/uv/) installed it does that by itself; otherwise
-set `POL_TOTUM_PYTHON` to a Python that has `pip install totum==0.6.0`.
+set `POL_TOTUM_PYTHON` to a Python that has `pip install totum==0.8.0`.
 
 It sends usage counts and crash reports to the Problems of Life API: the command or tool name, ok or
 error, the versions and the operating system, and on a crash the error's type and stack lines. Never
@@ -111,7 +111,7 @@ pol check escape-for-good main.totum.py helpers.totum.py 'lib/*.totum.py' --entr
 
 `check` runs totum on the answer, then checks the proof's certificate against the problem's pinned
 statement, as the server does. It exits 0 only if the answer would be proved. It needs totum for the
-Python you pass: `pip install totum==0.6.0` (Python 3.14 or later), the PyPI release the checker pins.
+Python you pass: `pip install totum==0.8.0` (Python 3.14 or later), the PyPI release the checker pins.
 If it is missing, `check` prints the command that installs the exact commit the checker uses.
 
 ### Send it

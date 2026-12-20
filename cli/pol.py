@@ -2199,7 +2199,7 @@ def parser() -> argparse.ArgumentParser:
                             "folders or quoted globs, with the programs it uses")
     check.add_argument("--entry", help=f"the file the checker runs (default {DEFAULT_ENTRY}, else the first file)")
     check.add_argument("--root", help="the folder names are relative to (default: the folder given, else the entry's)")
-    check.add_argument("--python", help="a Python with totum installed, e.g. pip install totum==0.6.0 "
+    check.add_argument("--python", help="a Python with totum installed, e.g. pip install totum==0.8.0 "
                        "(default: the one running pol)")
 
     submit = commands.add_parser("submit", help="sign an answer and send it")

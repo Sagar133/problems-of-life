@@ -9,8 +9,8 @@ program is a `*.totum.py` file. totum checks:
   be written `exact("0.015")`, and a power that is not exact must go through `exp` and `log`.
 - **Chemistry**: molecules from atoms and bonds, reactions that must balance in atoms and charge,
   acids and buffers, rates and catalysts, energies.
-- **Physics** from particles to the universe, in a library of 214 programs at the pinned release
-  (`src/lib` at `f7e2dec`), each law with the range it holds in. Outside its range a law refuses.
+- **Physics** from particles to the universe, in a library of 215 programs at the pinned release
+  (`src/lib` at `67643b7`), each law with the range it holds in. Outside its range a law refuses.
 - **Biochemistry and genetics** in part: metabolites, pathways, energy budgets, sequences.
 - **Proofs for every case**: a claim about all masses, speeds or amounts at once, written down as a
   certificate anyone can check again. Listed problems need these.
@@ -29,7 +29,7 @@ missing and what nobody knows.
 ## What "checked" means here
 
 `check_claim` returns `passed` only when totum ran the program and every claim in it held. The
-program is the claim: anyone can run it again with `uvx totum@0.6.0 <file>`. A pass says what it
+program is the claim: anyone can run it again with `uvx totum@0.8.0 <file>`. A pass says what it
 rests on (its own numbers, a library law, assumptions). A refutation counts as much as a proof.
 
 Papers, trials and pages found by `search_literature` are **sourced**: someone published them. They
