@@ -140,6 +140,47 @@ def stays():
 """
         self.assertIn("interacting_bodies.gravity", check(program, "astronomy")["constructs"])
 
+    def test_a_show_goal_with_a_counterexample_is_refused(self):
+        # No answer can prove a claim that is false in a case its assumptions allow, as in the published
+        # c-106a3ef7223c: nothing there keeps the final black hole from being smaller than the first two.
+        head = 'from totum import *\na = unknown("a")\nb = unknown("b")\nc = unknown("c")\n@theorem\ndef goal():\n'
+        area = "show(c**2 >= a**2 + b**2)"
+        for given, goal in (("a > 0, b > 0, c > 0, example=[a == 10, b == 10, c == 15]", area),
+                            ("a > 0, b > 0, c > 0", "show(a + b > 0) and " + area)):
+            with self.subTest(goal=goal), self.assertRaisesRegex(Invalid, "false as stated: .* The case: a = "):
+                check(head + f"    with given({given}):\n        return {goal}\n", "physics")
+        # With the assumption that was missing, the goal is true, and what is published is what totum proves.
+        program = head + "    with given(a > 0, b > 0, c >= a + b):\n        return " + area + "\n"
+        self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
+
+    def test_a_counterexample_is_searched_for_near_the_example(self):
+        # Two equalities hold kappa_p and kappa_ec, as in the published c-ab98ee599994. Numbers drawn one by one do
+        # not meet both, so totum's search finds nothing. The example meets them, and a step away the claim fails.
+        head = "from totum import *\n" + "".join(f'{name} = unknown("{name}")\n' for name in
+                                                 ("p", "e", "s", "w", "low", "high", "z", "d"))
+        head += """@theorem
+def agree():
+    with given(s > 0, w < 0, s**2 == -w, high > low, low > 0, (high - low) * p == s, z > 0, d > 0, e * z * d == s%s,
+               example=[w == exact("-0.16"), s == exact("0.4"), low == 3, high == 4, p == exact("0.4"), z == 4,
+                        d == exact("0.25"), e == exact("0.4")]):
+        return show(abs(p - e) <= exact("0.07"))
+"""
+        with self.assertRaisesRegex(Invalid, "false as stated: .* The case: .*p = "):
+            check(head % "", "physics")
+        # Tied to each other, the two agree, so no case is found and the goal is taken.
+        self.assertIn("goal", check(head % ", high - low == z * d", "physics")["statement"])
+        # A number that no assumption is about, and the example leaves out, as in the published c-c39c2ab35dd9.
+        free = """from totum import *
+t = unknown("t")
+part = unknown("part")
+@theorem
+def seen():
+    with given(t == 5, example=[t == 5]):
+        return show(t > 4) and show(abs(100 * part - 17) <= 2)
+"""
+        with self.assertRaisesRegex(Invalid, "false as stated: .* The case: .*part = "):
+            check(free, "physics")
+
     def test_happens_example_comes_before_the_goal(self):
         # totum adds the goal's opposite before it checks a happens example: x == 10 already meets x >= 10.
         head = 'from totum import *\nx = unknown("x")\n@theorem\ndef arrives():\n    return '
@@ -269,7 +310,7 @@ radius = unknown("R", "m")
 speed = unknown("v", "m/s")
 @theorem
 def anything():
-    with given(pull > 0, radius > 0):
+    with given(pull > 0, radius > 0, speed > 0):
         escape = orbits.escape_speed(pull, radius)
         return show(speed + escape - escape > 0)
 """
@@ -485,6 +526,16 @@ def both_hold():
                     self.assertEqual(judge_one("pair", problem.parent, answer.parent)["verdict"], verdict)
                     report = check_isolated(proofs, "both_hold", open_goal=True)
                     self.assertEqual(report["found"][0]["text"] == goal["statement"], verdict == "proved")
+
+    def test_says_what_a_law_takes_when_the_arguments_do_not_fit(self):
+        # Python's own TypeError reached the author as "could not read the goal", with no word on which call or why.
+        head = ('from totum import *\nmechanics = use("mechanics")\nm = unknown("m")\nv = unknown("v")\n'
+                "@theorem\ndef moving():\n    with given(m > 0, v > 0):\n        return show(mechanics.")
+        for call, count in (("momentum(m)", 1), ("momentum(m, v, v)", 3), ("momentum()", 0)):
+            with self.subTest(call=call), self.assertRaisesRegex(
+                    Invalid, rf"mechanics\.momentum takes mass, speed, in that order\. It was given {count}\."):
+                check(head + call + " > 0)\n", "physics")
+        self.assertIn("mechanics.momentum", check(head + "momentum(m, v) > 0)\n", "physics")["constructs"])
 
     def test_every_enabled_function_renders_a_goal(self):
         # Each enabled function, called with positive unknowns, must give a goal the renderer can state exactly.

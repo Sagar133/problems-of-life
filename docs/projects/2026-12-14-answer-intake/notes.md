@@ -394,3 +394,9 @@ Answer intake limits reset hourly and allow 10 submissions for GitHub accounts u
 - `formalize.unreadable` now gives totum's own words for a `ChemError`, and the line for a `SyntaxError`, with
   a hint for those two traps. Other exceptions (internals) keep the plain sentence. At most 480 bytes, as the
   API refuses a checker error over 500. Tests: `UnreadableSaysWhy` in `verifier/test_formalize.py`.
+
+## 2026-12-20: starter guidance for library laws
+
+PR #141 keeps the library argument-count check from main before evaluating a law.
+The formalizer evaluates the law once and records any extra range statement for
+the starter note. Calls above the theorem are excluded from that note.
