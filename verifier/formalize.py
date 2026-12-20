@@ -986,12 +986,13 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
             getattr(model, word)(node.value)
         else:
             model.get(node.targets[0].id)
-    model.says_more.clear()  # What a law says of itself up here is not part of the theorem.
+    exact_case = read_example(model, instance) if check_example else []
+    # Module definitions and the decorator example run outside the theorem.
+    model.says_more.clear()
     given = read_assumptions(model, assumptions)
     # Read before the check below: given runs before the theorem's own lines, so its example
     # cannot use a name defined there either.
     named = read_example(model, example) if check_example else []
-    exact_case = read_example(model, instance) if check_example else []
     require(all(node.targets[0].id not in model.values for node in local),
             "Define assumptions and the example using the model variables above the theorem.")
     require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")

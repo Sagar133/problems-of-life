@@ -415,3 +415,5 @@ PR #141 preserves the exact-input check for `fine_structure.lande_factor`. A law
 range statement uses the goal-function starter, since Totum 0.10 rejects that statement inside
 `with stated`. The regression checks that a goal with a theorem example is accepted and that
 its starter includes the formula note.
+Calls in the theorem decorator's example run outside the theorem body. They leave the runnable
+starter and its guidance alone.

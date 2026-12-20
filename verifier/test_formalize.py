@@ -1655,6 +1655,24 @@ class InstanceAndLibrary(unittest.TestCase):
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("Prove the formal goal", run.stdout)
 
+    def test_a_law_in_the_decorator_example_does_not_add_a_note(self):
+        program = """from totum import *
+mech = use("mechanics")
+a = unknown("a")
+x = unknown("x")
+@theorem(example=[
+    x == 1 + 0 * (mech.kinetic_energy(quantity("1 kg"), quantity("1 m/s") * sin(a)) / quantity("1 J")),
+])
+def positive():
+    with given(x > 0):
+        return show(mech.momentum(1, x) > 0)
+"""
+        result = accept(program, "physics")
+        self.assertNotIn("write out the formula", result["starter"])
+        self.assertIn('with stated("Prove the formal goal."):', result["starter"])
+        run = run_starter(result["starter"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
     def test_a_goal_with_no_instance_is_refused(self):
         with self.assertRaisesRegex(Invalid, r"one exact instance, as @theorem\(example="):
             accept(self.program("@theorem"), "physics")
