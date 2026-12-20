@@ -215,6 +215,9 @@ def seen():
         with self.assertRaisesRegex(Invalid, "fall at a rate of at least by"):
             check(head + goal + "\n", "physics")
 
+        # At x == 4 the countdown can be positive or negative, depending on v.
+        check(head + goal.replace("x == 6", "x == 4") + "\n", "physics")
+
     def test_motion_example_names_a_starting_state(self):
         # The hard conditions are in throughout, not in given, as in the three-body goal of #80. totum's
         # happens and lasts take their own example= for that, and so does the checker.
