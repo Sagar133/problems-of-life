@@ -51,16 +51,20 @@ concluded does not count: `so`, the `always` of `joined` and the goal of `happen
 To say where a motion starts, use `joined`, below. `reaches` always refuses such a `given`.
 
 The automatic checker supports real `unknown(name, unit)` values, exact arithmetic, `abs`, `sqrt`,
-`change`, and the goal forms below. It supports selected symbolic functions from 45 library programs:
+`change`, and the goal forms below. It supports selected symbolic functions from 72 library programs:
 motion and gravity (`interacting_bodies`, `mechanics`, `guided_motion`, `rubbing`, `orbits`, `tides`,
-`spacetime`, `curved_spacetime`, `distances`, `expansion`, `blast_waves`), fluids, gases and heat
+`spacetime`, `curved_spacetime`, `distances`, `expansion`, `blast_waves`, `least_action`,
+`hamiltonian_motion`, `black_hole_paths`, `rotating_black_holes`, `galaxies`), fluids, gases and heat
 (`fluids`, `gases`, `waves`, `surfaces`, `heat_flow`, `convection`, `diffusion`,
-`statistical_mechanics`, `glasses`, `polymers`), electricity and magnetism (`electrostatics`,
+`statistical_mechanics`, `glasses`, `polymers`, `opposite_spins`, `starlight`), electricity and magnetism (`electrostatics`,
 `magnetism`, `circuits`, `coils`, `charges_in_fields`, `conduction`, `electromagnetism`,
-`magnetic_moments`, `noise`), light and quantum (`light`, `matter_waves`, `optics`, `polarization`,
-`photon_scattering`, `physical_qubits`), and chemistry and nuclei (`kinetics`, `thermodynamics`,
+`magnetic_moments`, `noise`, `flicker_noise`, `lined_up_spins`, `remembering_magnets`,
+`order_in_three_dimensions`, `alloys`), light and quantum (`light`, `matter_waves`, `optics`, `polarization`,
+`photon_scattering`, `physical_qubits`, `cold_atoms`, `decoherence`, `open_systems`, `fine_structure`,
+`shells`, `shell_model`), and chemistry and nuclei (`kinetics`, `thermodynamics`,
 `heat_and_pressure`, `electrochemistry`, `solutions`, `catalysts`, `weak_attractions`,
-`molecular_spectra`, `gamma_decay`). The exact functions are in `LIBRARY` in `verifier/formalize.py`.
+`molecular_spectra`, `gamma_decay`, `barriers`, `titrations`, `carbon_acids`, `radical_chains`,
+`metal_complexes`, `beta_spectrum`, `strong_force`, `electroweak`, `matter`). The exact functions are in `LIBRARY` in `verifier/formalize.py`.
 Only functions that give an exact formula are there: the renderer has no exact form for exp, log or
 sin, and a function with a decimal constant inside (Coulomb's constant, mu_0, the 2 pi of
 `orbits.orbit_period`) cannot state a goal for every case. For a period, use `orbits.orbit_speed` and
