@@ -5,6 +5,13 @@ import type { Operation } from "../operation";
 type Exact<T extends { [key: string]: unknown }> = { [K in keyof T]: T[K] };
 /** Internal type. DO NOT USE DIRECTLY. */
 export type Incremental<T> = T | { [P in keyof T]?: P extends ' $fragmentName' | '__typename' ? T[P] : never };
+export type ActivityQueryVariables = Exact<{
+  limit?: number | null | undefined;
+}>;
+
+
+export type ActivityQuery = { activity: { generatedAt: string, items: Array<{ id: string, kind: string, at: string, count: number, countAtLeast: boolean, firstProof: boolean, byPipeline: boolean, amountCents: number | null, actor: { handle: string, avatarUrl: string | null } | null, subject: { kind: string, id: string, title: string } }> } | null };
+
 export type ProblemAnswersQueryVariables = Exact<{
   id: string;
   limit?: number | null | undefined;
@@ -45,6 +52,11 @@ export type HomePageQueryVariables = Exact<{ [key: string]: never; }>;
 
 
 export type HomePageQuery = { catalogSite: { grandBounties: Array<unknown> | null } | null, catalog: { total: number, items: Array<{ id: string, title: string, kind: string, state: string, source: { id: string } | null }> | null } | null, stats: { problems: number, proposedProblems: number, solvers: number, answers: number, bountyCents: number } | null, top: { problems: Array<{ id: string, kind: string, title: string, votes: number, answers: number, bountyCents: number }> | null } | null, bounty: { problems: Array<{ id: string, kind: string, title: string, votes: number, answers: number, bountyCents: number }> | null } | null, leaderboard: { rows: Array<{ rank: number, githubId: number, handle: string, proved: number, points: number }> | null } | null };
+
+export type HomeStatsQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type HomeStatsQuery = { stats: { problems: number, proposedProblems: number, solvers: number, answers: number, bountyCents: number } | null };
 
 export type LeaderboardPageQueryVariables = Exact<{
   sort?: string | null | undefined;
@@ -227,12 +239,14 @@ export type WalletTiersQueryVariables = Exact<{ [key: string]: never; }>;
 
 export type WalletTiersQuery = { walletTiers: { chain: string, token: string | null, tiers: Array<{ min: number, boost: number }> | null } | null };
 
+export const ActivityDocument: Operation<ActivityQuery, ActivityQueryVariables> = { id: "f8990500bf4735d5396a644f6ef0104c8dae1534b03f982db5b4f293d670a928", name: "Activity" };
 export const ProblemAnswersDocument: Operation<ProblemAnswersQuery, ProblemAnswersQueryVariables> = { id: "ba276e70fde553fd4dd60cae0bc5c119298db362697e9ff11948d29f6902226a", name: "ProblemAnswers" };
 export const ProblemProofsDocument: Operation<ProblemProofsQuery, ProblemProofsQueryVariables> = { id: "25ddfc443ee20d5ad23cf1732f703e33afff17f276ac270e9e1df4a94c39004a", name: "ProblemProofs" };
 export const ProofFileDocument: Operation<ProofFileQuery, ProofFileQueryVariables> = { id: "23f9cf2d2663ae063103bbe8320e78a467b4d6d52b7af8199a44ae70681c2ddb", name: "ProofFile" };
 export const BountyDocument: Operation<BountyQuery, BountyQueryVariables> = { id: "fd3f022d8db0d44fa48a62586b2f33d99d68e5b0a6948146ef57a4ee3e5ecd60", name: "Bounty" };
 export const DashboardStandingDocument: Operation<DashboardStandingQuery, DashboardStandingQueryVariables> = { id: "76ce091a13500c29ca6c45c59a9a2f39d0a8fddbcf5ffe52c711e3c4b5ba8775", name: "DashboardStanding" };
 export const HomePageDocument: Operation<HomePageQuery, HomePageQueryVariables> = { id: "ad631e0a20c60021b50a17e782e39c443fea289463c31759a597824c04a63110", name: "HomePage" };
+export const HomeStatsDocument: Operation<HomeStatsQuery, HomeStatsQueryVariables> = { id: "f7e801e44b5f15728e3dee35eca8f49b9553eb07631c6279ff339fe6b101ea11", name: "HomeStats" };
 export const LeaderboardPageDocument: Operation<LeaderboardPageQuery, LeaderboardPageQueryVariables> = { id: "efb54b0378f1779e9bc15be80076819664a7f9a4d6c52c82789e13811c199e19", name: "LeaderboardPage" };
 export const LeaderboardPodiumDocument: Operation<LeaderboardPodiumQuery, LeaderboardPodiumQueryVariables> = { id: "97186a3867be744a05a354027c73f2f7a760fc54f0f5d688dd0d68db3cf254a1", name: "LeaderboardPodium" };
 export const LeaderboardRowsDocument: Operation<LeaderboardRowsQuery, LeaderboardRowsQueryVariables> = { id: "965662b0473ab0ec900c24e876e63dbc1b9bd2c7d53ff53116cf7537d0531ec1", name: "LeaderboardRows" };

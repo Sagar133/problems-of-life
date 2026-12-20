@@ -1,0 +1,4 @@
+# The home page's numbers alone, polled once a minute (HomeNumbers). The first answer comes from HomePage.
+query HomeStats {
+  stats { problems proposedProblems solvers answers bountyCents }
+}

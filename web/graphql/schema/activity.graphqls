@@ -1,0 +1,35 @@
+# The activity feed (internal/activity).
+
+"GET /api/activity: the latest public events, newest first. Bursts by one account are one item."
+type ActivityFeed {
+  items: [ActivityItem!]!
+  generatedAt: String!
+}
+
+type ActivityItem {
+  id: String!
+  "proposed, formalized, proved, funded or sponsored."
+  kind: String!
+  at: String!
+  actor: ActivityActor
+  subject: ActivitySubject!
+  "How many events this item holds: 1, or more for a burst."
+  count: Int!
+  "The burst ran past what the server read: show the count as a minimum."
+  countAtLeast: Boolean!
+  firstProof: Boolean!
+  byPipeline: Boolean!
+  amountCents: Int
+}
+
+type ActivityActor {
+  handle: String!
+  avatarUrl: String
+}
+
+"problem, proposal or sponsor."
+type ActivitySubject {
+  kind: String!
+  id: String!
+  title: String!
+}

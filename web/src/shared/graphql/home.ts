@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { ApiResult, Loaded } from "@/shared/api";
 import { graphql, errorAt, type QueryResult, type RequestOptions } from "./client";
-import { HomePageDocument, type HomePageQuery } from "./generated/operations";
+import { HomePageDocument, HomeStatsDocument, type HomePageQuery } from "./generated/operations";
 import { fieldState, useQuery, type UseQueryOptions } from "./use-query";
 
 // What the home page shows, as plain functions any component can call, without knowing GraphQL. Every
@@ -83,3 +83,20 @@ export const useGrandBounties = () => useHome(pieces.grandBounties.select, piece
 export const useTopProblems = () => useHome(pieces.topProblems.select, pieces.topProblems.path);
 export const useTopBounties = () => useHome(pieces.topBounties.select, pieces.topBounties.path);
 export const useLeaderboardPreview = () => useHome(pieces.leaderboardPreview.select, pieces.leaderboardPreview.path);
+
+/** How often the home page's numbers are asked again while the tab is in view. */
+export const homeStatsPollMs = 60_000;
+
+/**
+ * The home page's numbers, kept fresh: the first answer is HomePage's (no extra request on arrival), then
+ * the small HomeStats query every minute. HomePage itself is never polled (it carries the catalog).
+ */
+export function useLiveHomeStats(): Loaded<HomeStats> {
+  const first = useHomeStats();
+  const ready = first.kind === "ready";
+  // Seed HomeStats with HomePage's numbers once, so its first ask is answered from the cache.
+  if (ready && !graphql.peek(HomeStatsDocument, {}, { stale: true })) graphql.prime(HomeStatsDocument, {}, { stats: first.data }, [], homeStatsPollMs);
+  const live = useQuery(HomeStatsDocument, ready ? {} : null, { poll: homeStatsPollMs, ttl: homeStatsPollMs, swr: true, requiredField: "stats" });
+  const stats = live.state.kind === "ready" ? live.state.data.stats : null;
+  return ready && stats ? { kind: "ready", data: stats } : first;
+}

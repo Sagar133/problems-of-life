@@ -7,12 +7,15 @@ import { Skeleton } from "@/shared/design-system";
  * page then arrives without a jump. It has no words: the shape is enough, and the real page sets the language.
  */
 export default function RouteLoading() {
+  // The live strip (ActivityTicker) is on every page but these two, so keep its row and border for the rest.
+  const strip = typeof window === "undefined" || !["/login", "/welcome"].includes(window.location.pathname);
   return (
     <div aria-busy="true" className="w-full">
       <div className="border-b border-line">
         <div className="h-14" />
         <div className="h-10 md:hidden" />
       </div>
+      {strip ? <div className="border-b border-line"><div className="h-9" /></div> : null}
       <div className="mx-auto w-full max-w-site px-5 pt-12 sm:px-8">
         <Skeleton className="h-10 w-2/3 max-w-xl" />
         <Skeleton className="mt-6 h-4 w-full max-w-3xl" />

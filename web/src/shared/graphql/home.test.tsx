@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
+import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fakeApi, render, settle } from "@/shared/testing/render";
-import { getHomeStats, getLeaderboardPreview, getTopBounties, getTopProblems, prefetchHome, useHomeStats, useTopProblems } from "./home";
+import { fakeApi, gql, render, settle } from "@/shared/testing/render";
+import { getHomeStats, getLeaderboardPreview, getTopBounties, getTopProblems, homeStatsPollMs, prefetchHome, useHomeStats, useLiveHomeStats, useTopProblems } from "./home";
 
 // The home page's helpers all read one persisted query, HomePage, kept as long as its Cache-Control says.
 
@@ -69,6 +70,46 @@ describe("the home page's helpers", () => {
     await getHomeStats();
     await getHomeStats();
     expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
+  it("keeps expired live statistics visible on a revisit while refreshing them", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    let liveUsers = 8;
+    let finishRefresh: (response: Response) => void = () => {};
+    const refresh = new Promise<Response>((resolve) => { finishRefresh = resolve; });
+    const live = vi.fn(() => liveUsers === 8 ? gql({ stats: { solvers: liveUsers } }) : refresh);
+    vi.stubGlobal("fetch", fakeApi({ "GQL HomePage": () => answer(7, 300), "GQL HomeStats": live }));
+
+    function Solvers() {
+      const stats = useLiveHomeStats();
+      return <p>{stats.kind === "ready" ? stats.data.solvers : "…"}</p>;
+    }
+
+    const first = await render(<Solvers />);
+    await settle();
+    expect(first.container.textContent).toBe("7");
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    await settle();
+    expect(first.container.textContent).toBe("8");
+    first.unmount();
+
+    vi.setSystemTime(Date.now() + homeStatsPollMs + 1);
+    liveUsers = 9;
+    const revisit = await render(<Solvers />);
+    expect(revisit.container.textContent).toBe("8");
+    expect(live).toHaveBeenCalledTimes(2);
+    await act(async () => finishRefresh(gql({ stats: { solvers: liveUsers } })));
+    await settle();
+    expect(revisit.container.textContent).toBe("9");
+
+    live.mockImplementationOnce(() => gql({ stats: null }, [[["stats"], "internal"]]));
+    await act(async () => document.dispatchEvent(new Event("visibilitychange")));
+    expect(revisit.container.textContent).toBe("9");
+    revisit.unmount();
+
+    const afterError = await render(<Solvers />);
+    expect(afterError.container.textContent).toBe("9");
+    afterError.unmount();
   });
 
   it("give components one request between them, and draw a revisit from the cache at once", async () => {

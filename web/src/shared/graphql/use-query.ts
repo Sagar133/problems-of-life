@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { ApiError } from "@/shared/api/api";
 import type { Loaded } from "@/shared/api/use-api-data";
-import { errorAt, graphql, stableJson, type FieldError, type QueryResult } from "./client";
+import { errorAt, graphql, stableJson, type FieldError, type RequestOptions, type QueryResult } from "./client";
 import type { Operation } from "./operation";
 
-export interface UseQueryOptions {
+export interface UseQueryOptions extends Pick<RequestOptions, "requiredField"> {
   /** How long the answer is reused across pages, in ms, or "max-age" (the answer's Cache-Control). Default one minute. */
   ttl?: number | "max-age";
   /** Show a kept answer past its ttl at once, and ask again behind it (stale while revalidate). */
@@ -38,9 +38,9 @@ export function useQuery<T, V>(op: Operation<T, V>, variables: V | null, options
   const key = variables === null ? null : `${op.id}:${stableJson(variables)}`;
   const [fetched, setFetched] = useState<{ key: string; result: QueryResult<T> } | null>(null);
   const [round, setRound] = useState(0);
-  const latest = useRef({ op, variables, ttl: options.ttl, swr: options.swr });
+  const latest = useRef({ op, variables, ttl: options.ttl, swr: options.swr, requiredField: options.requiredField });
   useEffect(() => {
-    latest.current = { op, variables, ttl: options.ttl, swr: options.swr };
+    latest.current = { op, variables, ttl: options.ttl, swr: options.swr, requiredField: options.requiredField };
   });
   const kept = variables === null ? undefined : graphql.peek(op, variables, { stale: options.swr });
 
@@ -55,9 +55,9 @@ export function useQuery<T, V>(op: Operation<T, V>, variables: V | null, options
     if (key === null) return;
     let live = true;
     const ask = (fresh: boolean) => {
-      const { op, variables, ttl, swr } = latest.current;
+      const { op, variables, ttl, swr, requiredField } = latest.current;
       if (variables === null) return;
-      graphql.request(op, variables, { ttl, fresh, swr }).then((result) => {
+      graphql.request(op, variables, { ttl, fresh, swr, requiredField }).then((result) => {
         if (!live) return;
         // A poll that fails leaves what is shown alone.
         setFetched((before) => (!result.ok && fresh && before?.key === key && before.result.ok ? before : { key, result }));

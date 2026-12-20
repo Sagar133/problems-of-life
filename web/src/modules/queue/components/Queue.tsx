@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import { ChevronRight } from "lucide-react";
 import { Link } from "react-router";
 import { useApiData } from "@/shared/api";
+import { useNow } from "@/shared/time";
 import { Badge, Button } from "@/shared/design-system";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { localePath } from "@/shared/i18n";
@@ -88,7 +89,10 @@ function QueueBody({ copy, locale, page, overview, kind, onKind, onMore }: BodyP
     const key = `${item.kind}:${item.stage}`;
     byGroup.set(key, [...(byGroup.get(key) ?? []), item]);
   }
-  const age = (since: string) => waited(since, overview.generatedAt, locale);
+  // "Waiting 3 hours" counts on between refreshes: from the later of the server's time and the reader's clock.
+  const now = useNow();
+  const clock = new Date(Math.max(now, Date.parse(overview.generatedAt))).toISOString();
+  const age = (since: string) => waited(since, clock, locale);
   return (
     <div className="mt-4">
       <p className="text-sm text-muted-foreground">

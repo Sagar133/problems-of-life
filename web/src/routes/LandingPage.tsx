@@ -1,3 +1,4 @@
+import { ActivityList } from "@/modules/activity";
 import { AgentPrompt, HomeLeaders, HomeNumbers, HomeProblems, Typewriter, useHomeGrandBounties } from "@/modules/landing";
 import { GrandBounties } from "@/modules/problems";
 import { HomeTitleSponsor } from "@/modules/sponsors";
@@ -31,6 +32,7 @@ export default function LandingPage() {
       <HomeLeaders copy={dict.home.live} locale={locale} />
       <GrandBounties state={grand.state} reload={() => void getHome()} pools={grand.pools} dict={dict} locale={locale} featured={4} />
       <HomeNumbers copy={dict.home.live} locale={locale} />
+      <ActivityList copy={dict.activity} locale={locale} />
       <HomeProblems copy={dict.home.live} locale={locale} />
     </>
   );

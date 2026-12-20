@@ -29,3 +29,4 @@ export { CodeViewer, saveText, type CodeFile, type CodeViewerCopy } from "./code
 export { Pager, type PagerCopy } from "./components/Pager";
 export { DiscordIcon, GitHubIcon, PythonIcon, XIcon } from "./components/BrandIcons";
 export { PagePitch, type PagePitchProps } from "./components/PagePitch";
+export { AnimatedNumber } from "./components/AnimatedNumber";

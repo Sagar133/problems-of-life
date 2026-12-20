@@ -201,6 +201,54 @@
   left under dir="rtl"). A still block for anyone who asks for less motion. In the components layer,
   so a utility (a size, a radius) on the element still applies.
 */
+/* The live activity strip (modules/activity): a marquee that moves while it has more than fits. */
+@keyframes activity-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.activity-track {
+  animation: activity-marquee var(--activity-duration, 60s) linear infinite;
+}
+.activity-track[data-paused] {
+  animation-play-state: paused;
+}
+.activity-viewport {
+  overflow: clip;
+}
+.activity-viewport[data-moving] {
+  mask-image: linear-gradient(to right, transparent, black 2rem, black calc(100% - 2rem), transparent);
+}
+/* Keep the original links in place and let the viewport reveal them as focus moves. */
+.activity-viewport:has(:focus-visible) {
+  overflow: hidden;
+  mask-image: none;
+}
+.activity-viewport:has(:focus-visible) .activity-track {
+  animation: none;
+}
+.activity-viewport:has(:focus-visible) .activity-track > [aria-hidden] {
+  display: none;
+}
+.activity-viewport[data-reduced-motion] {
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+[dir="rtl"] .activity-track {
+  animation-direction: reverse;
+}
+@keyframes activity-dot {
+  50% { opacity: 0.35; }
+}
+.activity-dot {
+  animation: activity-dot 2s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .activity-track,
+  .activity-dot {
+    animation: none;
+  }
+}
+
 @keyframes skeleton-shimmer {
   from { background-position: 150% 0; }
   to { background-position: -50% 0; }
@@ -320,4 +368,15 @@ kbd {
   html {
     @apply font-sans;
   }
+}
+
+/* A row that arrived while the page was open (shared/time useArrivals): a blue wash that fades in 3 s.
+   Under reduced motion there is no wash; the row shows a "New" badge instead. */
+@keyframes arrived {
+  from { background-color: var(--proved-soft); }
+  to { background-color: transparent; }
+}
+.arrived { animation: arrived 3s ease-out; }
+@media (prefers-reduced-motion: reduce) {
+  .arrived { animation: none; }
 }

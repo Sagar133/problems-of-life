@@ -7,6 +7,7 @@ import { localePath } from "@/shared/i18n";
 import type { Locale } from "@/shared/i18n/config";
 import type { Dictionary } from "@/shared/i18n/dictionaries";
 import { useNearViewport } from "@/shared/lazy";
+import { useNow } from "@/shared/time";
 import { anyTag, parseQueueQuery, queueSorts, useQueuePage, type QueueSort } from "../lib/proposal-table";
 import { ageOf } from "../lib/top-submitters";
 
@@ -37,6 +38,8 @@ function ProposalTableView({ title, copy, locale, action, waiting, near }: Propo
   const [params, setParams] = useSearchParams();
   const query = parseQueueQuery(params);
   const [state, reload] = useQueuePage(query, near, waiting);
+  // Ticks every 30 s so "3 hours ago" keeps counting while the page is open.
+  const now = useNow();
   const set = (patch: Record<string, string>, replace = false) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(patch)) {
@@ -167,7 +170,7 @@ function ProposalTableView({ title, copy, locale, action, waiting, near }: Propo
                 </TableCell>
                 <TableCell className="hidden text-end tabular-nums sm:table-cell">{number.format(p.votes)}</TableCell>
                 <TableCell className="hidden text-end tabular-nums sm:table-cell">{p.bountyCents > 0 ? formatCents(p.bountyCents, locale) : "–"}</TableCell>
-                <TableCell className="whitespace-nowrap text-muted-foreground">{ageOf(p.createdAt, locale)}</TableCell>
+                <TableCell className="whitespace-nowrap text-muted-foreground">{ageOf(p.createdAt, locale, now)}</TableCell>
                 {action && (
                   <TableCell className="text-end">
                     <Button asChild size="sm" variant="outline"><Link to={localePath(locale, `/problems/proposed/${p.id}`)}>{action}</Link></Button>

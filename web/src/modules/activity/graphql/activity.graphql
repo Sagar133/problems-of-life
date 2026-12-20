@@ -1,0 +1,18 @@
+# The latest public events for the strip under the header (GET /api/activity).
+query Activity($limit: Int) {
+  activity(limit: $limit) {
+    generatedAt
+    items {
+      id
+      kind
+      at
+      actor { handle avatarUrl }
+      subject { kind id title }
+      count
+      countAtLeast
+      firstProof
+      byPipeline
+      amountCents
+    }
+  }
+}

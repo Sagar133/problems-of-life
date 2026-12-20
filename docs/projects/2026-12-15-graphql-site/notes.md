@@ -38,3 +38,29 @@ The static site now has its own Nginx image and EKS release workflow. Browser
 requests use the API origin. Nginx includes the API's live problem metadata
 and passes through generated public documents and social cards. The API
 loads persisted operations from its pinned repository snapshot.
+
+## 2026-12-20
+
+The live activity strip treats GraphQL field errors like request errors and
+keeps the last feed after a later error. It applies queued updates when
+scrolling pauses, skips unknown event kinds, and remeasures when its list
+returns after a route or motion preference change. The loading row reserves
+the same height as the strip.
+
+## 2026-12-20 — Activity review follow-up
+
+The home list filters unsupported events before taking five rows and shares the
+ticker's polling schedule. The ticker resumes after focus leaves a removed row
+and takes new items immediately when there is no track. The home statistics keep
+the last live answer while refreshing an expired cache entry.
+
+## 2026-12-20 — Activity keyboard and refresh fixes
+
+The activity strip stops the marquee and reveals each link as it receives
+focus. The home activity list and statistics keep their last successful
+values when a later response contains a GraphQL field error.
+
+The keyboard reveal leaves pointer activation on the moving strip intact.
+The shared statistics cache keeps its last usable answer across remounts.
+The reduced-motion strip can scroll manually when an item is wider than the viewport.
+Only the moving marquee uses the edge fade, so stationary text stays visible.

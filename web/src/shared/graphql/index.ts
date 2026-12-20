@@ -15,6 +15,8 @@ export {
   useGrandBounties,
   useHome,
   useHomeStats,
+  useLiveHomeStats,
+  homeStatsPollMs,
   useLeaderboardPreview,
   useTopBounties,
   useTopProblems,

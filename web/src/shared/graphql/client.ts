@@ -36,6 +36,8 @@ export interface RequestOptions {
    * behind it. Hooks and subscribers get the new one when it lands.
    */
   swr?: boolean;
+  /** Treat a null root field as a failed request when it is the only data this caller needs. */
+  requiredField?: string;
 }
 
 interface WireError {
@@ -184,6 +186,10 @@ export function createClient(config: ClientConfig = {}): GraphQLClient {
         let maxAge = 0;
         const asked = send(op, variables, (ms) => (maxAge = ms)).then((result) => {
           if (entry.inflight === asked) entry.inflight = undefined;
+          const field = options.requiredField;
+          if (result.ok && field && (result.data as Record<string, unknown>)[field] == null) {
+            result = { ok: false, error: errorAt(result.errors, field) ?? { kind: "http", status: 404, code: "not_found", message: "" } };
+          }
           // A failure is never kept: an older good answer stays.
           if (result.ok) {
             entry.done = result;

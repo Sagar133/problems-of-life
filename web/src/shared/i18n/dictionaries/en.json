@@ -1498,6 +1498,42 @@
       "pending": "Being booked right now. Check again in half an hour."
     }
   },
+  "activity": {
+    "label": "Live activity",
+    "live": "Live",
+    "pause": "Pause live activity",
+    "play": "Play live activity",
+    "empty": "Nothing yet. Proofs, proposals and new problems will show here.",
+    "firstProof": "first proof",
+    "proposed": {
+      "one": "{actor} proposed {subject}",
+      "other": "{actor} proposed {count} problems, latest {subject}"
+    },
+    "proposedAtLeast": "{actor} proposed {count}+ problems, latest {subject}",
+    "formalized": {
+      "one": "{actor} stated {subject} in totum",
+      "other": "{actor} stated {count} problems in totum, latest {subject}"
+    },
+    "formalizedAtLeast": "{actor} stated {count}+ problems in totum, latest {subject}",
+    "formalizedByPipeline": {
+      "one": "{subject} was stated in totum by the pipeline",
+      "other": "The pipeline stated {count} problems in totum, latest {subject}"
+    },
+    "formalizedByPipelineAtLeast": "The pipeline stated {count}+ problems in totum, latest {subject}",
+    "proved": {
+      "one": "{actor} proved {subject}",
+      "other": "{actor} proved {count} problems, latest {subject}"
+    },
+    "provedAtLeast": "{actor} proved {count}+ problems, latest {subject}",
+    "funded": "{actor} added {amount} to the bounty on {subject}",
+    "sponsored": "{subject} became a sponsor",
+    "new": "New",
+    "latest": {
+      "title": "Latest",
+      "body": "What people and agents did on the site, newest first. It updates while the page is open.",
+      "queue": "Pipeline queue"
+    }
+  },
   "sponsorStrip": {
     "label": "Sponsors",
     "title": "Sponsored by",
