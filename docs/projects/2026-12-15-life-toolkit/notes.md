@@ -196,3 +196,62 @@ searches `/api/catalog?q=` on the server instead of the top 25 of `/ranked`. New
 The judges pin totum 0.6.0, so `data/totum-pin.json` is regenerated (214 library programs, 71 doc
 pages, `f7e2dec`) and `check_claim` runs `uvx totum==0.6.0`. `draft_problem` says to keep the goal out of
 the theorem until it is proved (totum's ADR 67). Released by pushing the tag `cli-v0.4.1`.
+
+## 2026-12-20 — Definite integral goal rendering
+
+The pinned goal sorts integrals by their displayed fields before antiderivative metadata.
+A regression test changes one antiderivative by a constant and checks that the two statements
+match. The formalization guide now describes the interval checks for roots and division.
+
+## 2026-12-20 — Matching integral terms in open goals
+
+The pinned goal combines terms that use the same displayed integral. Swapping antiderivative
+constants now produces the same statement. The division and root tests pin the integrand,
+parameter and bounds at the totum 0.8.0 release.
+
+## 2026-12-20 — Check the local totum release
+
+`check_claim` checks the installed totum version in the isolated Python process before it runs the
+program. If the release differs from the judges’ pin, the tool reports the installed version and
+gives the pinned install command.
+
+The two reference pages (`what-it-can-check.md`, `totum-capabilities.md`) now name the 0.8.0 pin, `67643b7`,
+and its 215 library programs. A toolkit test reads the pin snapshot, so moving the pin fails it until the pages follow.
+
+## 2026-12-20 — Distinguish program exits from totum version errors
+
+The runner writes a version-gate file when totum is missing or mismatched. A program exit with
+status 78 follows the normal verdict path. A toolkit regression test covers a status 78 exit
+without the runner file.
+
+## 2026-12-20 — Merge main into the integral goals branch
+
+Kept the integral rendering and regression notes alongside main’s notes on the local totum
+version check.
+
+## 2026-12-20 — PR 143 review follow-up
+
+The formalization gate counts library calls used by the goal or its assumptions. Starter generation
+reserves `stated` and handles tab indentation and returns that share a line with an assignment.
+The motion examples now pass the publication checker, and toolkit search includes the names of
+pinned programs that lack map entries. The sandbox smoke test uses a library-based goal with an
+exact example. The alcohol worked program uses the reduced Michaelis–Menten fraction because
+loading `catalysts` on Totum 0.10 checks a transitive simulation that exceeds the CPU budget.
+
+## 2026-12-20 — PR 143 judge and maintainer instructions
+
+The formalization checker uses exact angular momentum inputs for the pinned Landé factor law and
+reports a clear error for symbolic inputs. The maintainer steps put the local Totum check before
+proposal submission and use the returned proposal ID for `draft_formalization`. The program
+field describes both forms of the published starter.
+
+## 2026-12-20 — Merge integral goals into PR 143
+
+Kept definite integral support from main and reserved both `integral` and `stated`
+against model bindings.
+
+## 2026-12-20 — Give the judge job time to check Totum 0.10
+
+GitHub Actions stopped the judge job at 20 minutes during the formalization suite. The
+job now has 35 minutes and prints each formalization test as it starts so the log shows
+where the cold library checks spend their time. The test coverage and judge limits are unchanged.

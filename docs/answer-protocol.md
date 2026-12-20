@@ -240,8 +240,8 @@ claimed with the totum spec this server pins and each problem's current statemen
 and the judge both use exactly those (4.3), even if a deploy changes the pin in between. The spec is in
 the field `totum`. It stays a git commit, because the judge refuses a totum installed with
 no commit. That commit is always a totum release on PyPI (`verifier/totum.txt`, and
-`verifier/totum-version.txt` names the release; today 0.6.0, tag `v0.6.0`), so a person or an agent
-matches it with `pip install totum==0.6.0` (Python 3.14 or later), or one run of `uvx totum@0.6.0 <file>`.
+`verifier/totum-version.txt` names the release; today 0.10.0, tag `v0.10.0`), so a person or an agent
+matches it with `pip install totum==0.10.0` (Python 3.14 or later), or one run of `uvx totum@0.10.0 <file>`.
 A batch claimed at a commit before 3ae335d
 (such as the old pin 50ac9f0, where the package was `chemlean`) is not judged: the runner finds no
 `totum` console script and reports every answer `infra: docker_error`, the judge exits 3, and the

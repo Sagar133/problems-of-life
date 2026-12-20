@@ -77,14 +77,21 @@ MAX_THEOREM_NAME_CHARS = 80  # a theorem name may be longer than an unknown's (#
 # which, into, given, bounds] and ["kept", statement, which, at, names, given, each]. A link of
 # `joined`, {"statement": statement, ...}, names one too.
 NAMING_STEPS = {"use": 6, "kept": 7}
-# Every step of the totum versions this file was checked against (e39362c, 50ac9f0 and 3ae335d).
-# 3ae335d added `window`, which compares two integrals (atoms) and names no statement.
+# Every step of the totum versions this file was checked against (e39362c, 50ac9f0, 3ae335d and f9e66d0).
+# 3ae335d added `window`, which compares two integrals (atoms) and names no statement. f9e66d0 (0.10.0) added
+# below, between_bound, box_bound, box_equation, complex_gamma_equation, complex_gamma_value, exp_midpoint,
+# exp_quadratic, exp_strict, gamma_positive, gamma_prime_sign, log_enclosure and pi_positive. Each takes atom
+# numbers, coordinates, sides or the number of a fact in its own proof (`why`, `reasons`), and none a statement
+# (certificates.py: only _use and _keep read self.statements).
 # test_batch_judge.py fails if the installed totum has another: it might name a statement.
 KNOWN_STEPS = {
     "above", "absurd", "equal", "exists", "exp", "exp_add", "exp_bound", "exp_log", "exp_mono",
     "exp_zero", "factors", "floor", "given", "import", "increases", "integral", "kept", "least",
     "log_bound", "log_exp", "log_mono", "lower", "moving", "multiple", "nonzero", "square", "sum",
     "use", "whole", "window",
+    "below", "between_bound", "box_bound", "box_equation", "complex_gamma_equation", "complex_gamma_value",
+    "exp_midpoint", "exp_quadratic", "exp_strict", "gamma_positive", "gamma_prime_sign", "log_enclosure",
+    "pi_positive",
 }
 
 RESULTS = ("proved", "not_proved", "infra_error")

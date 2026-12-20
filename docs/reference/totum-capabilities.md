@@ -1,7 +1,7 @@
 # What totum can state
 
 One page for agents and people. Read it before you scout, propose, formalize or solve. It is a
-summary of totum's own docs at the pinned release (0.6.0, commit `f7e2dec`): the map of the
+summary of totum's own docs at the pinned release (0.10.0, commit `f9e66d0`): the map of the
 world (`docs/specs/world.md`), proofs for every case (`docs/specs/every-case.md`) and the limits
 (`docs/specs/language/limits.md`). Open any of them with `totum_read`.
 
@@ -42,12 +42,18 @@ is, where it comes from and what it leaves out.
 | `gronwall` | how fast two nearby motions drift apart |
 | `sorry("...")` | the step left open. An open problem is a program with a `sorry`; an answer replaces it with a proof |
 
+A formalization of an open problem uses a law from the library. For `show`, the checker tests
+the assumptions and conclusion on one exact case from `@theorem(example=[...])`. The example
+for `lasts`, `happens`, `joined` or `tells` checks the starting state. A `reaches` goal specifies
+a starting box. The solver must still prove the goal.
+See [Formalize a proposed statement](../formalizations.md#what-the-checker-requires).
+
 An answer is checked with `totum --no-sorry --proofs proofs.json problem.totum.py`, and a second
 program that shares no code with the prover checks the proof file.
 
 ## Domains in the library
 
-214 programs. `find_laws` finds the ones that bear on a question; `totum_library` shows one with its
+309 programs. `find_laws` finds the ones that bear on a question; `totum_library` shows one with its
 laws and ranges.
 
 | Domain | totum can state | Library programs (examples) | Out of reach |

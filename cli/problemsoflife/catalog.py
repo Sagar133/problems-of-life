@@ -32,7 +32,7 @@ def _text(path: Path) -> str:
         return ""
 
 
-# Worked programs for some life questions: each checked with totum 0.8.0 (a test runs them all).
+# Worked programs for some life questions: each checked with totum 0.10.0 (a test runs them all).
 EXAMPLES = {
     "alcohol-zero-order": "alcohol-near-saturation.totum.py",
     "nicotine-free-base": "nicotine-free-base.totum.py",

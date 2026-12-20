@@ -27,16 +27,29 @@ from .paths import cache_dir
 WALL_SECONDS = 120
 CPU_SECONDS = 90
 MEMORY_MB = 2048
+VERSION_ERROR = 78
+VERSION_GATE = "version-gate.txt"
 
 # Runs totum as the `totum` command does, after capping this process's CPU time and memory.
 RUN = """
 import sys
+from importlib.metadata import PackageNotFoundError, version
+from pathlib import Path
 try:
     import resource
     resource.setrlimit(resource.RLIMIT_CPU, ({cpu}, {cpu}))
     resource.setrlimit(resource.RLIMIT_AS, ({mem}, {mem}))
 except Exception:
     pass
+try:
+    installed = version("totum")
+except PackageNotFoundError:
+    installed = None
+if installed != {wanted!r}:
+    Path({version_gate!r}).write_text(installed or "", encoding="utf-8")
+    if installed is not None:
+        print("Installed totum version: " + installed)
+    sys.exit({version_error})
 from totum.cli import main
 sys.argv[0] = "totum"
 sys.exit(main())
@@ -127,7 +140,8 @@ def check(program: str, name: str = "claim") -> dict:
     folder.mkdir(parents=True, exist_ok=True)
     source, proofs, log = folder / f"{stem}.totum.py", folder / "proofs.json", folder / "totum.log"
     source.write_text(program, encoding="utf-8")
-    runner = RUN.format(cpu=CPU_SECONDS, mem=MEMORY_MB * 1024 * 1024)
+    runner = RUN.format(cpu=CPU_SECONDS, mem=MEMORY_MB * 1024 * 1024,
+                        wanted=base["totum"], version_error=VERSION_ERROR, version_gate=VERSION_GATE)
     started = time.monotonic()
     try:
         code, cpu, _ = pol.run_limited([*command, "-I", "-c", runner, "--evidence", "--sorries", "--proofs", proofs.name, source.name],
@@ -136,6 +150,11 @@ def check(program: str, name: str = "claim") -> dict:
         return {**base, "verdict": "could_not_run", "reason": f"{error}. {install_help()}", "ran": False}
     seconds = round(time.monotonic() - started, 1)
     output = pol.clean(log.read_text(encoding="utf-8", errors="replace"))
+    version_gate = folder / VERSION_GATE
+    if code == VERSION_ERROR and version_gate.is_file():
+        installed = pol.clean(version_gate.read_text(encoding="utf-8"))
+        reason = f"Installed totum version: {installed}. {install_help()}" if installed else install_help()
+        return {**base, "ran": False, "runner": origin, "verdict": "could_not_run", "reason": reason}
     found = parse(output)
     result = {**base, "ran": True, "runner": origin, "seconds": seconds, "folder": str(folder), **found}
     if code is None:

@@ -19,7 +19,7 @@ A listed problem has these parts:
 | Field | What it is |
 |---|---|
 | `id` | Lowercase letters, digits and hyphens, at most 63 characters. A problem published from a proposal keeps its `c-<12 hex>` id |
-| `program` | `problem.totum.py`: the claim, with the missing proof written as `sorry("what to show")`. The only file an answer may change. Needs `from totum import`, `@theorem`, `def <theorem>(` and a `sorry(` |
+| `program` | `problem.totum.py`: the claim and its open proof step. The only file an answer may change. Needs `from totum import`, `@theorem`, and `def <theorem>(`. A generated `show` starter uses `with stated(...)`. A motion starter uses a goal function and `sorry(...)`. |
 | `statement` | The pinned statement: exactly what totum's certificate checker prints for a correct proof |
 | `theorem` | The theorem's name in `program` |
 | `title`, `topic`, `summary`, `proves`, `doesNotProve`, `origin`, `tags` | What the site shows. `origin` is where the claim comes from |
@@ -47,21 +47,23 @@ A law holds only inside its range. totum's water-wave laws, for one, refuse wave
 ## Steps
 
 1. Write the claim with a reference proof, outside the repo. Check it with the totum the judges run:
-   `pip install totum==0.8.0` (Python 3.14 or later), or `uvx totum@0.8.0 <file>` for one run. That
+   `pip install totum==0.10.0` (Python 3.14 or later), or `uvx totum@0.10.0 <file>` for one run. That
    release is the pinned commit (`verifier/totum.txt`; `verifier/totum-version.txt` names the release,
    and `test.yml` checks the two agree):
    `totum --no-sorry --proofs proofs.json reference.totum.py`
 2. Pin the statement: `python -m totum.certificates proofs.json | tail -n +3 > statement.txt`
-3. Replace the proof with `sorry(...)` for the program. Run totum on it: it must come back unfinished,
-   resting only on that `sorry`. Since totum 0.6.0 (its ADR 67) a theorem that reads an unknown, or
-   `given`, `show` and the other words that prove, and shows nothing is refused, `sorry` or not. So keep
-   the goal as code in a function the theorem does not call (`def <theorem>_goal():` with the `given`
-   and the `show`), and let the theorem hold only `return sorry(...)`, as `verifier/formalize.py`
-   writes its starters. **Never publish the reference proof.**
+3. Prepare the goal for formalization. For `show`, give `@theorem` an exact example such as
+   `@theorem(example=[x == quantity("2 m")])` and return `show(...)` directly. Keep that declarative
+   file for the formalization checker. For a local check, wrap the return in
+   `with stated("Prove the formal goal."):` in a copy and run Totum on it to see the checked
+   instance and the open proof step. The checker generates this wrapper in the published
+   `show` starter. **Never publish the reference proof.**
 4. Check the copy against `docs/brand/2026-12-11-approved-claims.md`.
 5. Propose it: `pol propose --title TITLE --body-file proposal.md`, with the claim, the program and
    the statement exactly as pinned in the text. Follow it with `pol proposals <c-id>` or at
-   `/problems/proposed/<c-id>`. The server never runs the program; the checker runs it in its sandbox.
+   `/problems/proposed/<c-id>`. Once submission returns the `c-` ID, use it with
+   `draft_formalization` to check the declarative file from step 3. The server never runs the program;
+   the checker runs it in its sandbox.
 6. Once an admin publishes it, open `/problems/<id>`, `/api/catalog/<id>/problem.totum.py` and
    `/join.txt`. The catalog is cached for 30 s, so a 404 in the first half minute is not yet a failure.
 7. Moving a problem out of "being stated"? Delete its entry in `data/clean/` (for example

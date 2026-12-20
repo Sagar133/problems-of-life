@@ -408,3 +408,10 @@ PR #141 also incorporates the partial countdown example check from PR #116.
 ## 2026-12-20 · Partial countdown examples
 
 The formalization checker substitutes the numbers in a partial `happens` example and refuses a countdown condition Totum can prove false for every remaining value. PR #116 adds a test for `5 - x - v * v` at `x == 6`.
+
+## 2026-12-20 · Starter guidance with Totum 0.10
+
+PR #141 preserves the exact-input check for `fine_structure.lande_factor`. A law that adds a
+range statement uses the goal-function starter, since Totum 0.10 rejects that statement inside
+`with stated`. The regression checks that a goal with a theorem example is accepted and that
+its starter includes the formula note.
