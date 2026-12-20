@@ -901,6 +901,69 @@ ENDING = ('@theorem\ndef positive():\n'
           '    return sorry("Prove the formal goal.")\n')
 
 
+class FormalizeIntegral(unittest.TestCase):
+    """An open goal may hold totum's definite integral, and prints it as an integral, not as its value."""
+
+    HEAD = 'from totum import *\nu = unknown("u")\nb = unknown("b")\n'
+    AREA = 'area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=b)\n'
+
+    def test_an_integral_in_show_is_printed_and_matches_a_proof(self):
+        opened = self.HEAD + self.AREA + theorem("area_under_a_line", "show(area <= b**2)", "b > 0")
+        result = check(opened, "physics")
+        self.assertIn("so: -integral(u du from 0 to b) + b**2 >= 0", result["statement"])
+        self.assertIn("integral", result["constructs"])
+        # A proof that names its unknowns in the other order numbers its atoms otherwise, and reads the same.
+        swapped = opened.replace('u = unknown("u")\nb = unknown("b")\n', 'b = unknown("b")\nu = unknown("u")\n')
+        self.assertEqual(result["statement"], proof_statement(swapped))
+
+    def test_an_integral_written_in_the_goal_itself(self):
+        opened = self.HEAD + theorem("g", "show(integral(u**3 / 3, [(u, 1)], by=u, start=0, end=b) >= 0)", "b > 0")
+        result = check(opened, "physics")
+        self.assertIn("so: integral(u**2 du from 0 to b) >= 0", result["statement"])
+        self.assertEqual(result["statement"], proof_statement(opened))
+
+    def test_an_integral_that_moves_with_a_motion(self):
+        opened = self.HEAD + self.AREA + theorem(
+            "grows", "lasts([(b, 1)], always=[b > 0], never_falls=[], so=[area > 0])")
+        result = check(opened, "physics")
+        self.assertIn("so, from then on: b > 0 and integral(u du from 0 to b) > 0", result["statement"])
+        self.assertEqual(result["statement"], proof_statement(opened))
+
+    def test_refuses_an_integral_written_otherwise(self):
+        for call in ("integral(u**2 / 2, [(u, 1)], u, 0, b)",
+                     "integral(u**2 / 2, [(u, 1)], by=u, start=0)",
+                     "integral(u**2 / 2, [(u, 1)], by=u, start=0, end=b, over=u)"):
+            with self.subTest(call=call), self.assertRaisesRegex(Invalid, "Write integral"):
+                check(self.HEAD + f"area = {call}\n" + theorem("g", "show(area >= 0)", "b > 0"), "physics")
+
+    def test_totum_refuses_what_its_integral_does_not_take(self):
+        from totum.errors import ChemError
+        with self.assertRaisesRegex(ChemError, "rate 1"):
+            check(self.HEAD + self.AREA.replace("(u, 1)", "(u, 2)") + theorem("g", "show(area >= 0)", "b > 0"),
+                  "physics")
+
+    def test_a_division_or_a_root_of_the_parameter_needs_an_assumption_on_it(self):
+        # docs/formalizations.md says which assumption: one on the parameter, not only on the fixed names.
+        from totum.errors import ChemError
+        cases = (
+            ("integral(b / u, [(u, 1)], by=u, start=1, end=2)", "u > 0, b > 0", "division by u",
+             "integral(-(1 / (u))**2 * b du from 1 to 2)"),
+            ("integral(sqrt(u), [(u, 1)], by=u, start=1, end=b)", "u > 0, b > 1", "u >= 0",
+             "integral((1/2) * (1 / (sqrt(u))) du from 1 to b)"),
+        )
+        for call, given, refusal, rendered in cases:
+            with self.subTest(call=call):
+                opened = self.HEAD + theorem("g", f"show({call} >= 0)", given)
+                self.assertIn(f"so: {rendered} >= 0", check(opened, "physics")["statement"])
+                only_b = self.HEAD + theorem("g", f"show({call} >= 0)", given.replace("u > 0, ", ""))
+                with self.assertRaisesRegex(ChemError, refusal):
+                    check(only_b, "physics")
+
+    def test_integral_cannot_be_a_name(self):
+        with self.assertRaisesRegex(Invalid, "shadow"):
+            check(self.HEAD + "integral = u\n" + theorem("g", "show(integral >= 0)"), "physics")
+
+
 class KeptComments(unittest.TestCase):
     """The published starter is the author's own text: comments, docstrings and line breaks stay."""
 

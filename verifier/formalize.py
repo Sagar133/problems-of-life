@@ -223,6 +223,8 @@ class Goal:
         raise Invalid("Use named formulas, exact arithmetic, comparisons and supported Totum calls.")
 
     def call(self, node):
+        if isinstance(node.func, ast.Name) and node.func.id == "integral":
+            return self.integral(node)
         require(not node.keywords, "Use positional arguments for formulas and library calls.")
         if isinstance(node.func, ast.Name):
             name = node.func.id
@@ -277,6 +279,17 @@ class Goal:
         elif self.perturb == construct:
             return 2 * result
         return result
+
+    def integral(self, node):
+        """totum's definite integral, `integral(F, [(x, 1)], by=x, start=a, end=b)`: F(b) - F(a) by the
+        fundamental theorem, from the antiderivative F that the writer exhibits. totum checks that F has
+        the rate it says, and refuses what its integral does not take (docs/specs/integrals.md there)."""
+        words = [kw.arg for kw in node.keywords]
+        require(len(node.args) == 2 and sorted(words) == ["by", "end", "start"],
+                "Write integral(F, [(x, 1)], by=x, start=a, end=b): the antiderivative, the rate of x, and the ends.")
+        self.constructs.add("integral")
+        ends = {kw.arg: self.read(kw.value) for kw in node.keywords}
+        return prover.integral(self.read(node.args[0]), self.read(node.args[1]), **ends)
 
     def claims(self, nodes):
         values = [self.read(node) for node in nodes]
@@ -587,10 +600,10 @@ def parse(program):
                 "a docstring at the top of the file and one at the start of the theorem.")
         name = node.targets[0].id
         require(NAME.fullmatch(name) and name not in definitions
-                and name not in {"unknown","exact","use","abs","sqrt","change","given","show","lasts","happens","joined","reaches",
+                and name not in {"unknown","exact","use","abs","sqrt","change","integral","given","show","lasts","happens","joined","reaches",
                                  "tells","ending","says","sorry","theorem","pi","quantity"},
                 "Use distinct, plain variable names that do not shadow Totum constructs.")
-        require(all(ref.id in definitions or ref.id in {"unknown","exact","use","abs","sqrt","change","pi","ending","says"}
+        require(all(ref.id in definitions or ref.id in {"unknown","exact","use","abs","sqrt","change","integral","pi","ending","says"}
                     for ref in ast.walk(node.value) if isinstance(ref, ast.Name)),
                 "Define each formula before it is used.")
         definitions[name] = node.value

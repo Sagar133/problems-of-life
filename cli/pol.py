@@ -196,16 +196,35 @@ def canonical_goal(certificates, name, raw):
                    or len(name) > 40 for name in names)):
         return None
 
+    def remap_formula(poly, atom_key):
+        mapped = {}
+        for term, value in poly.items():
+            powers = {}
+            for n, power in term:
+                atom = atom_key(n)
+                powers[atom] = powers.get(atom, 0) + power
+            monomial = tuple(sorted(powers.items()))
+            mapped[monomial] = mapped.get(monomial, 0) + value
+        return {term: value for term, value in mapped.items() if value}
+
+    def terms_key(poly):
+        return tuple(sorted(remap_formula(poly, key).items()))
+
     @lru_cache(maxsize=None)
     def key(index):
         atom = atoms[index]
         if atom.kind in ("unknown", "pi"):
             return (atom.kind, atom.name)
-        if atom.kind not in ("root", "inverse"):
-            raise ValueError("unsupported goal atom")
-        terms = tuple(sorted((tuple(sorted((key(n), p) for n, p in term)), value)
-                             for term, value in atom.of.items()))
-        return (atom.kind, terms)
+        if atom.kind in ("root", "inverse"):
+            return (atom.kind, terms_key(atom.of))
+        # A definite integral by the fundamental theorem (totum's integral): F(end) - F(start) of an exhibited F.
+        # Integrals by parts, windows and the size of a wave print or behave otherwise, and stay refused.
+        if (atom.kind == "integral" and atom.by is not None and atom.against is None and not atom.wave
+                and not atom.opaque):
+            # The printer uses these fields. Antiderivatives that differ by a constant give the same integral.
+            return (atom.kind, key(atom.by), terms_key(atom.of),
+                    terms_key(atom.at_from.get(atom.by, {})), terms_key(atom.at_to.get(atom.by, {})))
+        raise ValueError("unsupported goal atom")
 
     # A certificate also has the atoms that only its proofs use, such as e to a power. They are in no words, so
     # they are left out here: what is proved does not depend on how.
@@ -220,15 +239,34 @@ def canonical_goal(certificates, name, raw):
         index = waiting.pop()
         if index not in used:
             used.add(index)
-            waiting.extend(n for term in atoms[index].of for n, _ in term)
+            atom = atoms[index]
+            polys = [atom.of]
+            if atom.kind == "integral":
+                # An integral also names its variable, and has the formulas of its antiderivative and ends.
+                waiting.extend(n for n in [atom.by] if n is not None)
+                polys += [atom.value, atom.antiderivative]
+                for found in (atom.rates, atom.at_from, atom.at_to):
+                    waiting.extend(found)
+                    polys += found.values()
+            waiting.extend(n for poly in polys for term in poly for n, _ in term)
     try:
-        order = sorted(used, key=key)
+        sorted_atoms = sorted(used, key=key)
     except (ValueError, RecursionError):
         return None
-    by = {old: new for new, old in enumerate(order)}
+    order = []
+    by = {}
+    integral_indices = {}
+    for index in sorted_atoms:
+        if atoms[index].kind == "integral":
+            canonical_index = integral_indices.setdefault(key(index), len(order))
+        else:
+            canonical_index = len(order)
+        by[index] = canonical_index
+        if canonical_index == len(order):
+            order.append(index)
 
     def formula(poly):
-        return {tuple(sorted((by[n], p) for n, p in term)): value for term, value in poly.items()}
+        return remap_formula(poly, by.__getitem__)
 
     def claims(values):
         return [(op, formula(poly)) for op, poly in values]
@@ -238,8 +276,18 @@ def canonical_goal(certificates, name, raw):
                 for part in one.says]
         return replace(one, some={by[n] for n in one.some}, says=says)
 
+    def ends(found):
+        return {by[n]: formula(poly) for n, poly in found.items()}
+
+    def renumbered(atom):
+        if atom.kind != "integral":
+            return replace(atom, of=formula(atom.of))
+        return replace(atom, of=formula(atom.of), value=formula(atom.value), by=by[atom.by],
+                       antiderivative=formula(atom.antiderivative), rates=ends(atom.rates),
+                       at_from=ends(atom.at_from), at_to=ends(atom.at_to))
+
     stable = replace(statement,
-                     atoms=[replace(atoms[n], of=formula(atoms[n].of)) for n in order],
+                     atoms=[renumbered(atoms[n]) for n in order],
                      given=claims(statement.given), always=claims(statement.always),
                      start=claims(statement.start), throughout=claims(statement.throughout),
                      goal=claims(statement.goal), rates={by[n]: formula(v) for n, v in statement.rates.items()},

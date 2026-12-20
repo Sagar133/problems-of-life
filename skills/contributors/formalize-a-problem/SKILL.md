@@ -12,7 +12,9 @@ metadata:
    Record a source-to-formula mapping and confirm any narrowed scope with the person.
 2. Read the relevant pinned Totum library programs. Use their outputs in the claim. For example,
    connect the modeled forces to the rates in an orbital goal, and say what happens at collision
-   or zero separation. For an analytic goal, use `show`. For motion, choose `lasts`, `happens`,
+   or zero separation. For an analytic goal, use `show`. An area or an amount that adds up can be a definite
+   integral in the goal, `integral(F, [(x, 1)], by=x, start=a, end=b)`, with its antiderivative `F` written out
+   ([formalizations](../../../docs/formalizations.md)). For motion, choose `lasts`, `happens`,
    `joined` or `reaches` and make the assumptions and start conditions explicit. Do not put a condition
    on a moving quantity only in `given`: totum does not assume it for the motion. If building the rates
    needs one (a force that divides by a distance), keep it in `given` and repeat it in `start` or

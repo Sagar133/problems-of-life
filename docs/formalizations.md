@@ -101,6 +101,7 @@ sign, so prefer one where the roots allow it.
 | Arrival | `reaches(rates, start=[...], goal=[...], within=search_interval)` |
 | Start and conclusion | `joined([], rates, start=[...], always=[...], throughout=[...], example=[...])` |
 | One method for every start | `tells(rates, start=[...], endings=[ending("...", says(...)), ...], example=[...])` |
+| A definite integral, inside any of these | `integral(F, [(x, 1)], by=x, start=a, end=b)` |
 
 The open-goal format uses explicit `given` assumptions instead of the `above` shorthand. Totum's own
 docstring shows `unknown("m", "kg", above=0)`, but `unknown` takes its name and unit only, so a keyword
@@ -206,6 +207,39 @@ it
 - "of each motion from that start" says nothing of a start at which the rates have no value, such as a
   distance of 0 that a pull divides by. Any answer is right there, so leave such starts out with what is
   given of the exact numbers, as in `a > 0` for a distance that starts at `a`.
+
+### Definite integrals: `integral`
+
+A formula of a goal may hold totum's definite integral, in a named formula above the theorem or in the
+goal itself:
+
+```python
+u = unknown("u")
+b = unknown("b")
+# The area under the line u from 0 to b.
+area = integral(u**2 / 2, [(u, 1)], by=u, start=0, end=b)
+
+
+@theorem
+def area_under_a_line():
+    with given(b > 0):
+        return show(area <= b**2)
+```
+
+Its pinned statement keeps the integral, not its value: `so: -integral(u du from 0 to b) + b**2 >= 0`.
+
+- You exhibit the antiderivative `F` (here `u**2 / 2`). totum checks that it changes at the integrand and
+  gives the integral the value `F(end) - F(start)`. It does not search for one.
+- Write all three of `by`, `start` and `end` by name. The parameter changes at the rate 1.
+- Start with a polynomial in the parameter and in names that stay fixed along the integral. For roots and
+  division, totum needs the order of the ends and checks that the integrand and antiderivative have values
+  throughout the interval. That takes an assumption on the parameter too: write `given(u > 0, b > 0)`, not only
+  `given(b > 0)`, for `integral(b / u, [(u, 1)], by=u, start=1, end=2)`, and `given(u > 0, b > 1)` for
+  `integral(sqrt(u), [(u, 1)], by=u, start=1, end=b)`. Without it totum refuses with "division by u, which could be
+  zero" or "'u >= 0' does not hold in every case". A root of a number that is not exact, such as `sqrt(2)`, is
+  refused, since nothing can be proved for every case with it. See totum's `docs/specs/integrals.md`.
+  The goal checker refuses logarithms, `exp`, wave integrals (`sin`, `cos`) and integrals by parts.
+- An integral may move with a motion, as `b` does in `lasts([(b, 1)], ..., so=[area > 0])`.
 
 A claim with several parts states them together, joined with `and`, up to 8:
 `return show(part_a) and show(part_b)`. The parts may be of different kinds (`show(...) and reaches(...)`)

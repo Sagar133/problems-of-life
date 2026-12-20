@@ -1541,6 +1541,92 @@ def goal():
                 self.assertIsNone(self.render(self.prove(program)))
 
 
+class CanonicalIntegralTest(unittest.TestCase):
+    """canonical_goal prints a definite integral by the fundamental theorem, and refuses the other kinds."""
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.totum = totum_python()
+
+    setUp = CanonicalJoinedTest.setUp
+    prove = CanonicalJoinedTest.prove
+    render = CanonicalJoinedTest.render
+
+    PLAIN = """from totum import *
+b = unknown("b")
+u = unknown("u")
+@theorem
+def goal():
+    with given(b > 0):
+        return show(integral(u**2 / 2, [(u, 1)], by=u, start=0, end=b) <= b**2)
+"""
+
+    def test_an_integral_is_printed(self) -> None:
+        self.assertEqual(self.render(self.prove(self.PLAIN)),
+                         "goal\n  given: b > 0\n  so: -integral(u du from 0 to b) + b**2 >= 0\n  # Totum open goal v1")
+
+    def test_an_integral_of_a_constant_is_printed(self) -> None:
+        # The integrand 2 names no unknown: u and b are only in the integral's by, ends and antiderivative.
+        constant = """from totum import *
+b = unknown("b")
+u = unknown("u")
+@theorem
+def goal():
+    with given(b > 0):
+        return show(integral(2 * u, [(u, 1)], by=u, start=0, end=b) > 0)
+"""
+        self.assertEqual(self.render(self.prove(constant)),
+                         "goal\n  given: b > 0\n  so: integral(2 du from 0 to b) > 0\n  # Totum open goal v1")
+
+    def test_integral_order_ignores_antiderivative_constants(self) -> None:
+        program = """from totum import *
+a = unknown("a")
+b = unknown("b")
+u = unknown("u")
+@theorem
+def goal():
+    with given(b > 0):
+        first = integral(u, [(u, 1)], by=u, start=0, end=b)
+        second = integral(u, [(u, 1)], by=u, start=a, end=a+b)
+        return show(first + 2 * second > 0)
+"""
+        shifted = program.replace("second = integral(u,", "second = integral(u + 1,")
+        statement = self.render(self.prove(program))
+        self.assertIn("integral(1 du from 0 to b) + 2 * integral(1 du from a to a + b)", statement)
+        self.assertEqual(statement, self.render(self.prove(shifted)))
+
+    def test_tied_integrals_merge_when_antiderivatives_are_swapped(self) -> None:
+        program = """from totum import *
+b = unknown("b")
+u = unknown("u")
+@theorem
+def goal():
+    with given(b > 0):
+        first = integral(u, [(u, 1)], by=u, start=0, end=b)
+        second = integral(u + 1, [(u, 1)], by=u, start=0, end=b)
+        return show(first + 2 * second > 0)
+"""
+        swapped = program.replace("first = integral(u,", "first = integral(u + 1,")
+        swapped = swapped.replace("second = integral(u + 1,", "second = integral(u,")
+        statement = self.render(self.prove(program))
+        self.assertEqual(statement, self.render(self.prove(swapped)))
+        self.assertIn("so: 3 * integral(1 du from 0 to b) > 0", statement)
+
+        product = program.replace("first + 2 * second", "first * second")
+        self.assertIn("so: integral(1 du from 0 to b)**2 > 0", self.render(self.prove(product)))
+
+    def test_an_integral_of_a_wave_is_not_printed(self) -> None:
+        wave = """from totum import *
+t = unknown("t")
+a = unknown("a")
+@theorem
+def goal():
+    with given(a > 0):
+        return show(integral(a * sin(t), [(t, 1)], by=t, start=0, end=whole_turn(1)) == 0)
+"""
+        self.assertIsNone(self.render(self.prove(wave)))
+
+
 class NoOldRoutesTest(unittest.TestCase):
     """The API dropped /api/community/* (pol 2.0.0, problemsoflife 0.4.0): nothing in cli/ may call it."""
 

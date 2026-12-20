@@ -197,6 +197,18 @@ The judges pin totum 0.6.0, so `data/totum-pin.json` is regenerated (214 library
 pages, `f7e2dec`) and `check_claim` runs `uvx totum==0.6.0`. `draft_problem` says to keep the goal out of
 the theorem until it is proved (totum's ADR 67). Released by pushing the tag `cli-v0.4.1`.
 
+## 2026-12-20 — Definite integral goal rendering
+
+The pinned goal sorts integrals by their displayed fields before antiderivative metadata.
+A regression test changes one antiderivative by a constant and checks that the two statements
+match. The formalization guide now describes the interval checks for roots and division.
+
+## 2026-12-20 — Matching integral terms in open goals
+
+The pinned goal combines terms that use the same displayed integral. Swapping antiderivative
+constants now produces the same statement. The division and root tests pin the integrand,
+parameter and bounds at the totum 0.8.0 release.
+
 ## 2026-12-20 — Check the local totum release
 
 `check_claim` checks the installed totum version in the isolated Python process before it runs the
@@ -211,3 +223,8 @@ and its 215 library programs. A toolkit test reads the pin snapshot, so moving t
 The runner writes a version-gate file when totum is missing or mismatched. A program exit with
 status 78 follows the normal verdict path. A toolkit regression test covers a status 78 exit
 without the runner file.
+
+## 2026-12-20 — Merge main into the integral goals branch
+
+Kept the integral rendering and regression notes alongside main’s notes on the local totum
+version check.
