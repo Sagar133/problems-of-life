@@ -1,7 +1,7 @@
 # Fails a pull request while any reviewer, person or bot, still requests changes. The ruleset on main
 # makes this check required, so nothing merges over a "changes requested" verdict: the reviewer has to
 # approve, or the review has to be dismissed with a reason. It runs again on every review, so a
-# re-review clears it without a new push. Reads reviews only: a read-only token and no checkout of PR code.
+# re-review clears it without a new push. A read-only token, and it runs only the two scripts in .github/scripts.
 name: Review gate
 
 on:
@@ -19,6 +19,10 @@ concurrency:
   group: review-gate-${{ github.event.pull_request.number }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    shell: bash
+
 jobs:
   review-gate:
     runs-on: ubuntu-latest
@@ -26,7 +30,6 @@ jobs:
     steps:
       - uses: actions/checkout@v7
         with:
-          ref: ${{ github.event.pull_request.base.sha }}
           sparse-checkout: .github/scripts
           persist-credentials: false
       - name: Gate tests
