@@ -403,3 +403,8 @@ the starter note. Calls above the theorem are excluded from that note.
 
 Generated comments use at most eight characters of source indentation. The law
 note is omitted if it would push the starter over the existing 32 KiB limit.
+PR #141 also incorporates the partial countdown example check from PR #116.
+
+## 2026-12-20 · Partial countdown examples
+
+The formalization checker substitutes the numbers in a partial `happens` example and refuses a countdown condition Totum can prove false for every remaining value. PR #116 adds a test for `5 - x - v * v` at `x == 6`.

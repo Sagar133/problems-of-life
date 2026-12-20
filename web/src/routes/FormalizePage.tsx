@@ -53,7 +53,7 @@ export default function FormalizePage() {
         )}
       </div>
       <hr className="mt-8 border-line" />
-      <ProposalTable title={copy.list.title} copy={dict.proposed.table} locale={locale} action={copy.list.action} />
+      <ProposalTable title={copy.list.title} copy={dict.proposed.table} locale={locale} action={copy.list.action} waiting />
     </div>
   );
 }

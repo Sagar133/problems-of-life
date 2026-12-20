@@ -1,7 +1,8 @@
 # The table of approved statements on /submit and /formalize: one page and its counts, worked out by the
 # server (lib/proposal-table.ts). Asked when the table nears the viewport, and again per page or filter.
-query ProposalTable($q: String, $tag: String, $sort: String, $page: Int, $pageSize: Int) {
-  proposedProblemTable(q: $q, tag: $tag, sort: $sort, page: $page, pageSize: $pageSize) {
+# waiting (/formalize) leaves out statements already formalized and published.
+query ProposalTable($q: String, $tag: String, $sort: String, $page: Int, $pageSize: Int, $waiting: Boolean) {
+  proposedProblemTable(q: $q, tag: $tag, sort: $sort, page: $page, pageSize: $pageSize, waiting: $waiting) {
     rows { id title author { handle } votes bountyCents createdAt }
     total
     page

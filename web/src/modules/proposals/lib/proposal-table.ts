@@ -71,10 +71,11 @@ function useSettled<T>(value: T, ms: number): T {
 /**
  * One page of the table: one request for the query, none until `ask` (the table is near the viewport),
  * the search words only once typing pauses. While the next page loads, the last one stays on screen.
+ * With `waiting` (/formalize) the server leaves out statements already formalized and published.
  */
-export function useQueuePage(query: QueueQuery, ask: boolean): [Loaded<QueuePage>, () => void] {
+export function useQueuePage(query: QueueQuery, ask: boolean, waiting = false): [Loaded<QueuePage>, () => void] {
   const q = useSettled(query.q, searchDelayMs);
-  const variables = ask ? { q, tag: query.tag, sort: query.sort, page: query.page, pageSize: queuePageSize } : null;
+  const variables = ask ? { q, tag: query.tag, sort: query.sort, page: query.page, pageSize: queuePageSize, ...(waiting ? { waiting } : {}) } : null;
   const result = useQuery(ProposalTableDocument, variables);
   const state = fieldState(result, (data) => data.proposedProblemTable, "proposedProblemTable");
   const ready = state.kind === "ready" ? state.data : null;

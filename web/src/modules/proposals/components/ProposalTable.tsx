@@ -18,6 +18,8 @@ interface ProposalTableProps {
   locale: Locale;
   /** A button on each row, for example "Formalize". Without it the table only lists. */
   action?: string;
+  /** Only statements still waiting to be formalized (/formalize): the server leaves out the published ones. */
+  waiting?: boolean;
 }
 
 /**
@@ -31,10 +33,10 @@ export function ProposalTable(props: ProposalTableProps) {
   return <div ref={ref}><ProposalTableView {...props} near={near} /></div>;
 }
 
-function ProposalTableView({ title, copy, locale, action, near }: ProposalTableProps & { near: boolean }) {
+function ProposalTableView({ title, copy, locale, action, waiting, near }: ProposalTableProps & { near: boolean }) {
   const [params, setParams] = useSearchParams();
   const query = parseQueueQuery(params);
-  const [state, reload] = useQueuePage(query, near);
+  const [state, reload] = useQueuePage(query, near, waiting);
   const set = (patch: Record<string, string>, replace = false) => {
     const next = new URLSearchParams(params);
     for (const [key, value] of Object.entries(patch)) {
