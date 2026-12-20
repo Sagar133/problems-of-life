@@ -412,6 +412,21 @@ def moving():
                 goal = check(other, "physics")
                 self.assertNotIn("write out the formula", goal["starter"])
                 self.assertEqual(goal["statement"], proof_statement(other))
+        # Called above the theorem, a law says it there, and the theorem states the goal alone.
+        above = """from totum import *
+heat_flow = use("heat_flow")
+a = unknown("a")
+b = unknown("b")
+z = unknown("z")
+wall = heat_flow.resistance(a**2 + 1, b**2 + 1)
+@theorem
+def goal():
+    with given(z > 0):
+        return show(z + wall - wall > 0)
+"""
+        goal = check(above, "physics")
+        self.assertNotIn("write out the formula", goal["starter"])
+        self.assertEqual(goal["statement"], proof_statement(above))
 
     def test_one_goal_renders_as_before(self):
         # A single goal is rendered exactly as it was before several goals were allowed, so pinned problems stay.

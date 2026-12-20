@@ -795,6 +795,7 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
             getattr(model, word)(node.value)
         else:
             model.get(node.targets[0].id)
+    model.says_more.clear()  # What a law says of itself up here is not part of the theorem.
     given = read_assumptions(model, assumptions)
     # Read before the check below: given runs before the theorem's own lines, so its example
     # cannot use a name defined there either.
