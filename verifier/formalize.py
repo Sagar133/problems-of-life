@@ -841,11 +841,13 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
             # false as stated, and no answer could ever prove it, so it is refused before it is published.
             for claim in data["always"]:
                 false = [*data["given"], claim.opposite()]
-                case = prover._a_case(false) or a_case_near(named, false)
+                case = prover._a_case(false)
+                if case is None:  # A case without unknowns is empty, and still a case.
+                    case = a_case_near(named, false)
                 require(case is None,
                         f"The goal is false as stated: '{claim}' fails in a case that meets every assumption. Add the "
                         "assumption that rules this case out, or correct the claim. The case: "
-                        f"{prover._spoken(case) if case else 'any'}.")
+                        f"{prover._spoken(case) if case else 'any numbers'}.")
         for field in ("given", "always", "start", "throughout", "goal"):
             data[field] = [table.claim(claim) for claim in data.get(field, ())]
         if "endings" in data:
