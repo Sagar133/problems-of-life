@@ -17,6 +17,7 @@ from pathlib import Path
 from totum import certificates, cos, exact, exp, library, log, pi, prover, prover_core, quantity, sin, sqrt, witness
 from totum.orbits import _check_goal, _has_a_state, _how_long
 from totum.errors import ChemError
+from totum.evidence import gather, shown_here
 
 from goal_statement import canonical_goal
 
@@ -179,6 +180,8 @@ class Goal:
         self.names = set()
         self.forces = {}
         self.perturb = perturb
+        # The library calls that show something of their own, such as that a speed is slow enough for Newton.
+        self.says_more = set()
         # True while given is read, in its assumptions or its example: only there may a number
         # carry its unit, as in quantity("7 m"). The goal itself stays unit-free, so what gets
         # pinned reads the same whatever units the ranges were measured in.
@@ -276,7 +279,10 @@ class Goal:
         if construct == "fine_structure.lande_factor":
             require(all(isinstance(value, (int, Fraction)) for value in values),
                     "Give fine_structure.lande_factor exact angular momentum numbers.")
-        result = law(*values)
+        with gather(construct):
+            result = law(*values)
+            if shown_here():
+                self.says_more.add(construct)
         self.constructs.add(construct)
         if program == "interacting_bodies" and name in ("gravity", "spring"):
             self.forces[id(result)] = construct
@@ -684,10 +690,14 @@ def check(program, topic):
                                             for n in nodes), f"Do not name anything {goal}.")
     comment = "".join(text for word, text in (("joined", JOINED_COMMENT), ("tells", TELLS_COMMENT))
                       if any(call.func.id == word for call in calls))
+    law_comment = SAYS_MORE_COMMENT.format(", ".join(sorted(model.says_more))) if model.says_more else ""
     # The starter is the author's own text, so the comments stay. What is published must be what was checked:
     # its code has to be the code of the old, rebuilt-from-the-tree starter, whatever the text around it.
-    runnable = bool(instance) and all(call.func.id == "show" for call in calls)
-    starter = stated_starter(program) if runnable else kept_starter(program, goal, comment)
+    # Totum's stated block accepts show and tells, but rejects a law's extra range statement.
+    runnable = bool(instance) and not model.says_more and all(call.func.id == "show" for call in calls)
+    starter = stated_starter(program) if runnable else kept_starter(program, goal, comment + law_comment)
+    if law_comment and len(starter.encode()) > MAX_STARTER_BYTES:
+        starter = kept_starter(program, goal, comment)
     require(len(starter.encode()) <= MAX_STARTER_BYTES,
             f"The published goal would be over {MAX_STARTER_BYTES // 1024} KiB: shorten the comments, or write a body "
             "that shares a line with its colon on lines of its own, with less indent.")
@@ -827,6 +837,11 @@ TELLS_COMMENT = ("# The goal has the answers, and no method. Give your own in me
                  "# and by if it goes on. Prove what each answer says in theorems above, and name them in because.\n")
 
 
+# A theorem states all that it shows, and the judges take only a proof that states the goal and nothing else.
+SAYS_MORE_COMMENT = ("# In the theorem, write out the formula of {} instead of calling it. With the call,\n"
+                     "# totum also states that the law is in its range, and then the proof states more than the goal.\n")
+
+
 STATED_HINT = "# Prove it: take away this with stated(...), and let show(...) have its proof (using=[...] if it needs help)."
 
 
@@ -939,7 +954,9 @@ def kept_starter(program, goal, comment):
     if comment:
         # What the goal leaves open is not a mistake: it does not know which theorems the proof builds on.
         returning = last.body[-1] if isinstance(last, ast.With) else last
-        at, indent = source.starts[returning.lineno - 1], source.indent(returning.lineno)
+        at = source.starts[returning.lineno - 1]
+        # Comment lines can use less indentation without changing the Python code.
+        indent = source.indent(returning.lineno)[:8]
         body = (text[body_start:at] + "".join(f"{indent}{c}\n" for c in comment.splitlines())
                 + text[at:body_end])
     prefix = text[:source.starts[source.tokens[decorator].start[0] - 1]]
@@ -969,11 +986,13 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
             getattr(model, word)(node.value)
         else:
             model.get(node.targets[0].id)
+    exact_case = read_example(model, instance) if check_example else []
+    # Module definitions and the decorator example run outside the theorem.
+    model.says_more.clear()
     given = read_assumptions(model, assumptions)
     # Read before the check below: given runs before the theorem's own lines, so its example
     # cannot use a name defined there either.
     named = read_example(model, example) if check_example else []
-    exact_case = read_example(model, instance) if check_example else []
     require(all(node.targets[0].id not in model.values for node in local),
             "Define assumptions and the example using the model variables above the theorem.")
     require(all(prover._is_defined(c.of) for c in given), "Give assumptions that are defined.")

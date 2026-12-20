@@ -395,9 +395,28 @@ Answer intake limits reset hourly and allow 10 submissions for GitHub accounts u
   a hint for those two traps. Other exceptions (internals) keep the plain sentence. At most 480 bytes, as the
   API refuses a checker error over 500. Tests: `UnreadableSaysWhy` in `verifier/test_formalize.py`.
 
+## 2026-12-20: starter guidance for library laws
+
+PR #141 keeps the library argument-count check from main before evaluating a law.
+The formalizer evaluates the law once and records any extra range statement for
+the starter note. Calls above the theorem are excluded from that note.
+
+Generated comments use at most eight characters of source indentation. The law
+note is omitted if it would push the starter over the existing 32 KiB limit.
+PR #141 also incorporates the partial countdown example check from PR #116.
+
 ## 2026-12-20 · Partial countdown examples
 
 The formalization checker substitutes the numbers in a partial `happens` example and refuses a countdown condition Totum can prove false for every remaining value. PR #116 adds a test for `5 - x - v * v` at `x == 6`.
+
+## 2026-12-20 · Starter guidance with Totum 0.10
+
+PR #141 preserves the exact-input check for `fine_structure.lande_factor`. A law that adds a
+range statement uses the goal-function starter, since Totum 0.10 rejects that statement inside
+`with stated`. The regression checks that a goal with a theorem example is accepted and that
+its starter includes the formula note.
+Calls in the theorem decorator's example run outside the theorem body. They leave the runnable
+starter and its guidance alone.
 
 ## 2026-12-20 - Review follow-ups
 

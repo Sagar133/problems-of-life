@@ -454,6 +454,61 @@ def one_and_rising():
         self.assertEqual(result["statement"], proof_statement(mixed))
         self.assertTrue({"show", "reaches"} <= set(result["constructs"]))
 
+    def test_the_starter_says_when_a_law_states_more_than_the_goal(self):
+        # Newton's kinetic energy is for slow bodies. At each call with an unknown speed totum states that the speed
+        # is in that range, beside the goal, so the goal's own body does not prove the goal. The formula does.
+        program = """from totum import *
+mechanics = use("mechanics")
+m = unknown("m", "kg")
+v = unknown("v", "m/s")
+@theorem
+def moving():
+    with given(m > 0, v > 0, v < quantity("29979245 m/s"), example=[m == quantity("1 kg"), v == quantity("1 m/s")]):
+        return show(mechanics.kinetic_energy(m, v) > 0)
+"""
+        goal = check(program, "physics")
+        self.assertIn("        # In the theorem, write out the formula of mechanics.kinetic_energy instead of calling it.",
+                      goal["starter"])
+        self.assertNotEqual(goal["statement"], proof_statement(program))
+        written_out = program.replace("mechanics.kinetic_energy(m, v)", "m * v ** 2 / 2")
+        self.assertEqual(goal["statement"], proof_statement(written_out))
+        deeply_indented = program.replace("        return", " " * 11_000 + "return")
+        starter = check(deeply_indented, "physics")["starter"]
+        self.assertIn("write out the formula of mechanics.kinetic_energy", starter)
+        self.assertIn(" " * 11_000 + "return show", starter)
+        with_instance = program.replace(
+            "@theorem\n", '@theorem(example=[m == quantity("1 kg"), v == quantity("1 m/s")])\n',
+        )
+        accepted = accept(with_instance, "physics")
+        self.assertEqual(accepted["statement"], goal["statement"])
+        self.assertIn("write out the formula of mechanics.kinetic_energy", accepted["starter"])
+        self.assertIn("def moving_goal():", accepted["starter"])
+        self.assertNotIn("with stated(", accepted["starter"])
+        # A law without a range states nothing more.
+        for call in ("mechanics.momentum(m, v) > 0", "mechanics.work(m, v) > 0"):
+            other = program.replace("mechanics.kinetic_energy(m, v) > 0", call)
+            with self.subTest(call=call):
+                goal = check(other, "physics")
+                self.assertNotIn("write out the formula", goal["starter"])
+                self.assertEqual(goal["statement"], proof_statement(other))
+
+    def test_a_law_called_above_the_theorem_does_not_add_a_note(self):
+        # A range checked at module level is outside the theorem.
+        above = """from totum import *
+heat_flow = use("heat_flow")
+a = unknown("a")
+b = unknown("b")
+z = unknown("z")
+wall = heat_flow.resistance(a**2 + 1, b**2 + 1)
+@theorem
+def goal():
+    with given(z > 0):
+        return show(z + wall - wall > 0)
+"""
+        goal = check(above, "physics")
+        self.assertNotIn("write out the formula", goal["starter"])
+        self.assertEqual(goal["statement"], proof_statement(above))
+
     def test_one_goal_renders_as_before(self):
         # A single goal is rendered exactly as it was before several goals were allowed, so pinned problems stay.
         from goal_statement import canonical_goal
@@ -1615,6 +1670,24 @@ class InstanceAndLibrary(unittest.TestCase):
         run = run_starter(result["starter"])
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         self.assertIn("Prove the formal goal", run.stdout)
+
+    def test_a_law_in_the_decorator_example_does_not_add_a_note(self):
+        program = """from totum import *
+mech = use("mechanics")
+a = unknown("a")
+x = unknown("x")
+@theorem(example=[
+    x == 1 + 0 * (mech.kinetic_energy(quantity("1 kg"), quantity("1 m/s") * sin(a)) / quantity("1 J")),
+])
+def positive():
+    with given(x > 0):
+        return show(mech.momentum(1, x) > 0)
+"""
+        result = accept(program, "physics")
+        self.assertNotIn("write out the formula", result["starter"])
+        self.assertIn('with stated("Prove the formal goal."):', result["starter"])
+        run = run_starter(result["starter"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
 
     def test_a_goal_with_no_instance_is_refused(self):
         with self.assertRaisesRegex(Invalid, r"one exact instance, as @theorem\(example="):

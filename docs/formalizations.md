@@ -37,11 +37,12 @@ Two rules apply to every goal (totum#274). A draft that breaks one is invalid, a
 The checker returns `instance` (what was checked for each goal) and `library` (laws used in the formal statement),
 and the answers API refuses a draft that has none of either.
 
-The starter of a `show` goal with an instance is your file with its return in `with stated("Prove the formal goal."):`,
-and totum runs it: it says that the goal is still to be shown and checks the instance. To answer, take away the
-`with stated` and let `show` have its proof. The starter of a motion goal is still a goal function and a theorem
-that returns `sorry`, which totum 0.10 does not run: it refuses a goal function that no theorem calls, and a
-theorem that checks no claim.
+For a `show` goal with an instance, the starter usually keeps your file and wraps its return in `with stated("Prove the formal goal."):`,
+so totum can check the instance and say that the goal is still to be shown. To answer, take away
+`with stated` and let `show` have its proof. Totum 0.10 refuses extra range statements inside
+`with stated`. If a law adds one, the starter puts the body and formula note in a goal function
+and leaves a `sorry` in the theorem. Motion goals use the same goal-function format. Move the goal
+body into the theorem and fill in the proof before running either starter.
 
 Comment the file. A docstring at the top (the question, the model, the units, what the goal covers), a comment
 on each quantity and each assumption, and a docstring on the theorem are expected, and
@@ -263,7 +264,9 @@ A claim with several parts states them together, joined with `and`, up to 8:
 and share the theorem's `given`. Each part is rendered as one block, and the blocks are sorted, so the
 pinned statement does not depend on the order in which they are written. A proof shows every part and
 nothing else in that theorem, in any order: a proof of some of the parts, or with an extra `show`,
-proves a different statement. Put helper facts in other theorems or in `show(..., using=[...])`. With one
+proves a different statement. Put helper facts in other theorems or in `show(..., using=[...])`. A library
+law with a range, such as `mechanics.kinetic_energy`, adds such a part when it is called in the proof; the
+starter then says to write out its formula instead. With one
 part the statement is exactly what it was before. More elaborate Totum models go through the same
 pipeline: propose the full program with `pol propose`. When you use `reaches`, distinguish the search
 interval from a mathematical deadline in the statement.
