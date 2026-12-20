@@ -112,7 +112,8 @@ jobs:
     runs-on: ubuntu-latest
     needs: changes
     if: needs.changes.outputs.judge == 'true'
-    timeout-minutes: 20
+    # Totum checks the library and its dependencies from scratch on a cold runner.
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v7
         with:
@@ -131,7 +132,7 @@ jobs:
           ~/.venvs/pol-totum/bin/python verifier/test_statement_difference.py
       - name: Formalizations
         run: |
-          ~/.venvs/pol-totum/bin/python verifier/test_formalize.py
+          ~/.venvs/pol-totum/bin/python -u verifier/test_formalize.py -v
       - name: pol CLI
         # With the pinned totum, so the real check in the tests runs instead of being skipped.
         run: POL_TEST_PYTHON="$HOME/.venvs/pol-totum/bin/python" python3 cli/test_pol.py

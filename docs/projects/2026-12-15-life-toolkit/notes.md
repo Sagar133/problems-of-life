@@ -228,3 +228,30 @@ without the runner file.
 
 Kept the integral rendering and regression notes alongside main’s notes on the local totum
 version check.
+
+## 2026-12-20 — PR 143 review follow-up
+
+The formalization gate counts library calls used by the goal or its assumptions. Starter generation
+reserves `stated` and handles tab indentation and returns that share a line with an assignment.
+The motion examples now pass the publication checker, and toolkit search includes the names of
+pinned programs that lack map entries. The sandbox smoke test uses a library-based goal with an
+exact example. The alcohol worked program uses the reduced Michaelis–Menten fraction because
+loading `catalysts` on Totum 0.10 checks a transitive simulation that exceeds the CPU budget.
+
+## 2026-12-20 — PR 143 judge and maintainer instructions
+
+The formalization checker uses exact angular momentum inputs for the pinned Landé factor law and
+reports a clear error for symbolic inputs. The maintainer steps put the local Totum check before
+proposal submission and use the returned proposal ID for `draft_formalization`. The program
+field describes both forms of the published starter.
+
+## 2026-12-20 — Merge integral goals into PR 143
+
+Kept definite integral support from main and reserved both `integral` and `stated`
+against model bindings.
+
+## 2026-12-20 — Give the judge job time to check Totum 0.10
+
+GitHub Actions stopped the judge job at 20 minutes during the formalization suite. The
+job now has 35 minutes and prints each formalization test as it starts so the log shows
+where the cold library checks spend their time. The test coverage and judge limits are unchanged.

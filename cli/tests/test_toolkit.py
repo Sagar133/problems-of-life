@@ -91,6 +91,12 @@ class SearchTest(unittest.TestCase):
         found = search.loose(catalog.entries(), "my blood alcohol after two beers", 3)
         self.assertEqual(found[0]["id"], "alcohol-zero-order")
 
+    def test_library_search_includes_a_pinned_program_without_map_metadata(self):
+        self.assertNotIn("atomic_spectra", catalog.programs())
+        hits = tools.t_search("atomic spectra", scopes=["totum_library"])["hits"]
+        self.assertEqual(hits[0]["id"], "atomic_spectra")
+        self.assertEqual(hits[0]["next"], "totum_library")
+
     def test_a_question_with_no_matching_word_finds_nothing(self):
         self.assertEqual(search.loose(catalog.entries(), "the of and", 5), [])
 
@@ -298,7 +304,8 @@ class WorkedProgramsTest(Isolated):
     def test_a_life_question_comes_with_its_worked_program(self):
         template = tools.call("life_templates", {"query": "alcohol"})["templates"][0]
         self.assertEqual(template["id"], "alcohol-zero-order")
-        self.assertIn('use("catalysts")', template["worked_program"])
+        self.assertEqual(template["worked_program"], catalog.example("alcohol-zero-order"))
+        self.assertIn("share_of_top_speed", template["worked_program"])
 
     def test_find_laws_puts_the_programs_a_life_question_names_first(self):
         found = tools.call("find_laws", {"question": "how long until my blood alcohol is back to zero after two beers"})
@@ -310,7 +317,7 @@ class WorkedProgramsTest(Isolated):
             with self.subTest(problem_id=problem_id):
                 self.assertIn(problem_id, catalog.life_templates())
                 result = sandbox.check(catalog.example(problem_id), problem_id)
-                self.assertEqual(result["verdict"], "passed", result.get("output"))
+                self.assertEqual(result["verdict"], "passed", result)
 
 
 class NotebookTest(Isolated):
@@ -564,12 +571,14 @@ class FormalizationDraftTest(Isolated):
 
     @needs_totum
     def test_renders_without_sending(self):
-        program = 'x = unknown("x")\n@theorem\ndef positive():\n    return show(x**2 >= 0)\n'
+        program = ('from totum import *\nmech = use("mechanics")\nm = unknown("m", "kg")\nd = unknown("d", "m")\n'
+                   '@theorem(example=[m == quantity("2 kg"), d == quantity("3 m")])\ndef positive():\n'
+                   '    with given(m > 0, d > 0):\n        return show(mech.work(m, d) > 0)\n')
         with mock.patch.object(net, "api_get") as api:
             result = tools.call("draft_formalization", {**self.stage, "program": program})
         api.assert_not_called()
         self.assertEqual(result["theorem"], "positive")
-        self.assertIn("return sorry", result["starter"])
+        self.assertIn('with stated("Prove the formal goal.")', result["starter"])
         self.assertEqual(result["payload"]["program"], program)
         self.assertTrue(result["page"].endswith("/problems/proposed/c-0123456789ab"))
         self.assertIn("submit_formalization", result["next"])

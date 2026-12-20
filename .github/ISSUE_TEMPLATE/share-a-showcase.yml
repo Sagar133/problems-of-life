@@ -19,7 +19,7 @@ body:
     id: output
     attributes:
       label: What totum said
-      description: Paste it as printed, from `check_claim` or `uvx totum@0.8.0 --evidence <file>`.
+      description: Paste it as printed, from `check_claim` or `uvx totum@0.10.0 --evidence <file>`.
       render: text
     validations:
       required: true

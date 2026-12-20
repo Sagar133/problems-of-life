@@ -42,17 +42,17 @@ cd cli && python3 -m problemsoflife mcp     # the MCP server, from the checkout
 
 ## The site, the judges and the checkers
 
-Install totum from PyPI. The judges run totum 0.8.0, so to
+Install totum from PyPI. The judges run totum 0.10.0, so to
 check an answer the same way:
 
 ```sh
-pip install totum==0.8.0     # Python 3.14 or later
-uvx totum@0.8.0 <file>       # or one run, with uv
+pip install totum==0.10.0     # Python 3.14 or later
+uvx totum@0.10.0 <file>       # or one run, with uv
 ```
 
 Name the version: on a Python older than 3.14, a plain `pip install totum` or `uvx totum` quietly gets
 0.3.0, which wants `.chem.py` and refuses our files. The judges pin the git commit of that release
-(`verifier/totum.txt`, tag `v0.8.0`); `verifier/totum-version.txt` names the release, and `test.yml`
+(`verifier/totum.txt`, tag `v0.10.0`); `verifier/totum-version.txt` names the release, and `test.yml`
 checks the two agree. Programs end in `.totum.py`. An answer is the whole
 `problem.totum.py` of a problem (`/api/catalog/<id>/problem.totum.py`) with its `sorry(...)` replaced.
 

@@ -5,17 +5,14 @@
 # and 0.04 g/dL about 9 mM. The enzyme amount and turnover below only scale the rate: the claims
 # are about fractions of the top speed, which they do not change.
 
-_enzymes = use("catalysts")
-
-enzyme = exact("0.000001")    # mol/L
-turns_over = exact("100")     # per second
+# Dividing the Michaelis–Menten rate by its top speed cancels enzyme amount
+# and turnover. Checking catalysts with Totum 0.10 also runs its dependencies,
+# including a costly simulation theorem, so check this reduced fraction directly.
 half_saturation = exact("0.001")  # mol/L, about 1 mM
-
-top = _enzymes.top_speed(enzyme, turns_over)
 
 
 def share_of_top_speed(alcohol):
-    return _enzymes.saturation(alcohol, enzyme, turns_over, half_saturation) / top
+    return alcohol / (half_saturation + alcohol)
 
 
 @theorem

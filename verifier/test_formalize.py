@@ -11,7 +11,7 @@ from pathlib import Path
 
 from totum import certificates
 
-from formalize import TELLS, Invalid, check
+from formalize import TELLS, TOPIC_LAWS, LIBRARY, Invalid, accept, check
 from goal_statement import render_goal
 from batch_judge import check_isolated
 from judge import judge_one
@@ -416,8 +416,6 @@ def positive():
             (problem / "problem.json").write_text(json.dumps(meta))
             starter = problem / "problem.totum.py"
             starter.write_text(goal["starter"])
-            subprocess.run([sys.executable, "-m", "totum", "--sorries", str(starter)],
-                           check=True, capture_output=True)
             (answer / "exit.txt").write_text("0")
             proofs = answer / "proofs.json"
             source = root / "answer.totum.py"
@@ -467,7 +465,7 @@ def positive():
     with given(x > 0):
         return show(x + x > 0)
 """
-        theorem, nodes, local, definitions, assumptions, _, _, calls = parse(program)
+        theorem, nodes, local, definitions, assumptions, _, _, _, calls = parse(program)
         [data] = evaluate(Goal(definitions), nodes, local, assumptions, calls)
         self.assertEqual(check(program, "physics")["statement"], canonical_goal(theorem, data))
 
@@ -498,7 +496,6 @@ def both_hold():
             (problem / "problem.json").write_text(json.dumps(meta))
             starter = problem / "problem.totum.py"
             starter.write_text(goal["starter"])
-            subprocess.run([sys.executable, "-m", "totum", "--sorries", str(starter)], check=True, capture_output=True)
             (answer / "exit.txt").write_text("0")
             proofs, source = answer / "proofs.json", root / "answer.totum.py"
             both = "show(x + y > 0) and show(x * y > 0)"
@@ -535,7 +532,8 @@ def both_hold():
                         "orbits.orbit_speed", "orbits.orbit_period", "spacetime.interval",
                         "magnetism.force_on_charge", "magnetism.field_of_wire", "magnetism.field_in_coil",
                         "electrostatics.force", "electrostatics.potential_energy",
-                        "physical_qubits.turning_rate", "physical_qubits.pulse_time", "barriers.isotope_ceiling"}
+                        "physical_qubits.turning_rate", "physical_qubits.pulse_time", "barriers.isotope_ceiling",
+                        "kinetics.rate", "fine_structure.lande_factor"}  # Tested separately below.
         import annotationlib
         import inspect
         from formalize import LIBRARY
@@ -557,6 +555,30 @@ def both_hold():
                     f"        value = lib.{name}({', '.join(args)})", "        return show(value * value >= 0)", ""])
                 with self.subTest(function=f"{program}.{name}"):
                     self.assertIn(f"{program}.{name}", check(program_text, "physics")["constructs"])
+
+    def test_a_rate_law_renders_with_its_orders(self):
+        # kinetics.rate takes the concentrations and their orders as lists, and gives the rate law's formula.
+        program = ('from totum import *\nlaw = use("kinetics")\nk = unknown("k")\na = unknown("a")\n'
+                   '@theorem(example=[k == 2, a == 3])\ndef rate_is_positive():\n    with given(k > 0, a > 0):\n'
+                   '        return show(law.rate(k, [a], [2]) > 0)\n')
+        result = accept(program, "chemistry")
+        self.assertIn("kinetics.rate", result["library"])
+        self.assertEqual(result["statement"], proof_statement(program))
+
+    def test_lande_factor_takes_exact_angular_momentum(self):
+        program = """from totum import *
+fine = use("fine_structure")
+b = unknown("b")
+@theorem(example=[b == 2])
+def splitting():
+    with given(b > 0):
+        return show(fine.lande_factor(1, exact("0.5"), exact("1.5")) * b > b)
+"""
+        result = accept(program, "quantum")
+        self.assertIn("fine_structure.lande_factor", result["library"])
+        self.assertIn("so: (1/3) * b > 0", result["statement"])
+        with self.assertRaisesRegex(Invalid, "lande_factor exact angular momentum numbers"):
+            check(program.replace('lande_factor(1,', 'lande_factor(b,'), "quantum")
 
     def test_astronomy_goal_can_use_curved_spacetime(self):
         program = """from totum import *
@@ -813,17 +835,12 @@ class FormalizeJoined(unittest.TestCase):
         with self.assertRaisesRegex(Invalid, "do not shadow"):
             check('from totum import *\njoined = unknown("y")\n' + theorem("goal", "show(joined > 0)"), "physics")
 
-    def test_the_starter_runs_in_totum_and_says_where_theorems_go(self):
+    def test_the_starter_says_where_theorems_go(self):
+        # totum 0.10 states no open motion goal, so this starter is text for the solver and totum does not run it.
         opened = self.both(self.UNKNOWNS, "", "[(y, 1), (u, 1)], start=[y == 0, u == 0], always=[u - y >= 0]")[0]
         starter = check(opened, "physics")["starter"]
         self.assertIn("The empty list in joined([], ...) is where your theorems go", starter)
         self.assertIn("return joined([], [(y, 1), (u, 1)], start=[y == 0, u == 0], always=[u - y >= 0])", starter)
-        with tempfile.TemporaryDirectory() as temp:
-            source = Path(temp) / "starter.totum.py"
-            source.write_text(starter, encoding="utf-8")
-            run = subprocess.run([sys.executable, "-m", "totum", str(source)], capture_output=True, text=True)
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn("sorry", run.stdout + run.stderr)
 
     def test_astronomy_treats_joined_as_a_motion(self):
         head = """from totum import *
@@ -999,8 +1016,6 @@ class KeptComments(unittest.TestCase):
         self.assertIn("Y - 300000 >= 0", result["statement"])
         self.assertNotIn("quantity", result["statement"])
         self.assertEqual(result["statement"], proof_statement(program))
-        run = run_starter(result["starter"])
-        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
         # The same range on one line of its colon is moved down, not rewritten.
         one_line = program.replace("    ):\n        return", "    ): return")
         self.assertIn('        cap <= quantity("6000000 Pa"),\n    ):\n        return show(', check(one_line, "physics")["starter"])
@@ -1067,14 +1082,26 @@ class KeptComments(unittest.TestCase):
         self.assertEqual(result["statement"], proof_statement(program))
 
     def test_the_starter_runs_in_totum_and_a_proof_matches_the_statement(self):
-        goal = check(COMMENTED, "physics")
+        # With an instance the starter is the author's text with its return stated, and totum runs it.
+        instance = COMMENTED.replace("@theorem\n", '@theorem(example=[x == quantity("1 m"), y == quantity("2 m")])\n')
+        self.assertNotEqual(instance, COMMENTED)
+        goal = check(instance, "physics")
+        self.assertIn('with stated("Prove the formal goal."):', goal["starter"])
+        self.assertIn("# How far the cart is from the wall, in m.\n", goal["starter"])
         run = run_starter(goal["starter"])
         self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
-        self.assertIn("sorry", run.stdout + run.stderr)
+        self.assertIn("Prove the formal goal", run.stdout + run.stderr)
         # A proof of the same goal, written without any comment, prints the pinned statement.
         proof = ('from totum import *\nx = unknown("x", "m")\ny = unknown("y", "m")\n@theorem\ndef positive():\n'
                  "    with given(x > 0, y > 0):\n        return show(x + y > 0)\n")
         self.assertEqual(proof_statement(proof), goal["statement"])
+
+    def test_a_starter_with_no_instance_is_the_old_goal_function_which_totum_does_not_run(self):
+        # totum 0.10 refuses a goal function that no theorem calls, and a theorem that checks nothing. So only a
+        # goal with an instance has a starter that runs; accept() refuses the others.
+        run = run_starter(check(COMMENTED, "physics")["starter"])
+        self.assertEqual(run.returncode, 1)
+        self.assertIn("never called by a theorem", run.stdout + run.stderr)
 
     def test_crlf_lines_are_read_as_lf(self):
         crlf = COMMENTED.replace("\n", "\r\n")
@@ -1102,7 +1129,6 @@ class KeptComments(unittest.TestCase):
             with self.subTest(name):
                 starter = check(program, "physics")["starter"]
                 self.assertIn(expected, starter)
-                self.assertEqual(run_starter(starter).returncode, 0)
 
     def test_comments_inside_brackets_and_continuation_lines_stay(self):
         program = ('from totum import *\nx = unknown("x", "m")\ny = (\n    x  # first\n    + x  # second\n)\n'
@@ -1121,7 +1147,6 @@ class KeptComments(unittest.TestCase):
         self.assertIn('x = unknown("x", """m""")\nu = unknown(\n"u",\n"m")\n', starter)
         self.assertIn("# about the theorem\n# more\ndef positive_goal():  # about the goal\n"
                       '  """Two spaces\n  in."""\n  with given(x > 0, u > 0):\n    return show(x + u > 0)\n', starter)
-        self.assertEqual(run_starter(starter).returncode, 0)
 
     def test_letters_outside_ascii_in_comments_stay_where_they_are(self):
         program = ('from totum import *\nx = unknown("x", "m")  # λ=2 mm², Å, naïve\n@theorem\n'
@@ -1138,7 +1163,6 @@ class KeptComments(unittest.TestCase):
         self.assertIn('    """y stays below u."""\n    # the start\n    # The empty list in joined([], ...) is where '
                       "your theorems go: prove each step in a theorem\n    # above, then name them there, as in "
                       "joined([step_one, step_two], ...).\n    return joined(", starter)
-        self.assertEqual(run_starter(starter).returncode, 0)
 
     def test_the_published_code_is_the_checked_code(self):
         from formalize import require_same_code
@@ -1556,6 +1580,99 @@ class ProofsWithMoreInThem(unittest.TestCase):
         pinned = check(head + theorem("goal", goal.format("", ""), "c > 0, k > 0"), "physics")["statement"]
         proved = head + lemmas + theorem("goal", goal.format("at_first, lemma", ", using=[exp(k * t) > 0]"), "c > 0, k > 0")
         self.assertEqual(pinned, proof_statement(proved))
+
+
+class InstanceAndLibrary(unittest.TestCase):
+    """A formalization checks an instance and builds on the library (totum#274)."""
+
+    HEAD = 'from totum import *\nmech = use("mechanics")\nm = unknown("m", "kg")\nv = unknown("v", "m/s")\n'
+    CASE = '@theorem(example=[m == quantity("2 kg"), v == quantity("3 m/s")])'
+
+    def program(self, decorator, goal="mech.work(m, v) > 0", given="m > 0, v > 0"):
+        return (self.HEAD + f'{decorator}\ndef grows():\n    """Work is positive."""\n'
+                f"    with given({given}):\n        return show({goal})\n")
+
+    def test_an_instance_that_checks_the_goal_is_accepted_and_the_starter_runs(self):
+        result = accept(self.program(self.CASE), "physics")
+        self.assertEqual(result["library"], ["mechanics.work"])
+        self.assertEqual(result["instance"], ["show: the theorem example meets the assumptions and the goal"])
+        run = run_starter(result["starter"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+        self.assertIn("Prove the formal goal", run.stdout)
+
+    def test_a_goal_with_no_instance_is_refused(self):
+        with self.assertRaisesRegex(Invalid, r"one exact instance, as @theorem\(example="):
+            accept(self.program("@theorem"), "physics")
+
+    def test_an_instance_at_which_the_goal_is_false_is_refused(self):
+        with self.assertRaisesRegex(Invalid, "counterexample to the goal"):
+            accept(self.program(self.CASE, goal="mech.work(m, v) < 0"), "physics")
+
+    def test_an_instance_that_breaks_an_assumption_is_refused(self):
+        broken = '@theorem(example=[m == quantity("-2 kg"), v == quantity("3 m/s")])'
+        with self.assertRaisesRegex(Invalid, "does not meet every assumption in given"):
+            accept(self.program(broken), "physics")
+
+    def test_a_goal_on_inline_formulas_is_refused_with_the_laws_of_its_topic(self):
+        program = ('from totum import *\nx = unknown("x", "m")\n@theorem(example=[x == quantity("2 m")])\n'
+                   "def bigger():\n    with given(x > 0):\n        return show(x * 2 > x)\n")
+        with self.assertRaisesRegex(Invalid, "kinetics.rate, kinetics.half_life_second_order"):
+            accept(program, "chemistry")
+
+    def test_library_calls_used_only_by_examples_do_not_count(self):
+        head = 'from totum import *\nmech = use("mechanics")\nx = unknown("x")\ncase = mech.work(2, 3)\n'
+        programs = (
+            '@theorem(example=[x == case])\ndef positive():\n    return show(x*x >= 0)\n',
+            '@theorem\ndef moving():\n    return joined([], [(x, 1)], start=[x > 0], '
+            'always=[x > 0], example=[x == case])\n',
+        )
+        for body in programs:
+            with self.subTest(body=body), self.assertRaisesRegex(Invalid, "Build the goal on a law"):
+                accept(head + body, "physics")
+
+    def test_stated_is_reserved_for_the_starter(self):
+        program = self.program(self.CASE)
+        for source in (
+            program.replace("m = unknown", "stated = unknown").replace("m ==", "stated ==")
+                   .replace("m > 0", "stated > 0").replace("work(m,", "work(stated,"),
+            program.replace("def grows", "def stated"),
+            program.replace("        return", "        stated = mech.work(m, v)\n        return"),
+        ):
+            with self.subTest(source=source), self.assertRaises(Invalid):
+                accept(source, "physics")
+
+    def test_starter_wraps_only_the_return_in_a_tab_indented_suite(self):
+        program = self.program(self.CASE).replace(
+            "        return show(mech.work(m, v) > 0)",
+            "        work = mech.work(m, v); return show(\n            work > 0)  # The goal.",
+        )
+        program = "\n".join(line.replace("    ", "\t", len(line) - len(line.lstrip()))
+                            for line in program.splitlines())
+        result = accept(program, "physics")
+        self.assertIn('\t\twork = mech.work(m, v)\n', result["starter"])
+        self.assertIn('\t\t    return show(', result["starter"])
+        self.assertIn('# The goal.', result["starter"])
+        run = run_starter(result["starter"])
+        self.assertEqual(run.returncode, 0, run.stdout + run.stderr)
+
+    def test_a_motion_with_no_example_start_is_refused(self):
+        program = ('from totum import *\nx = unknown("x", "m")\nv = unknown("v", "m/s")\n'
+                   "@theorem\ndef keeps_going():\n    return joined([], [(x, v), (v, 0)], start=[x == 0, v > 0], "
+                   "always=[v > 0])\n")
+        with self.assertRaisesRegex(Invalid, r"Give joined an example start"):
+            accept(program, "physics")
+
+    def test_every_law_named_in_a_refusal_is_enabled(self):
+        for topic, laws in TOPIC_LAWS.items():
+            for law in laws:
+                with self.subTest(topic=topic, law=law):
+                    program, name = law.split(".")
+                    self.assertIn(name, LIBRARY[program])
+
+    def test_the_theorem_decorator_takes_only_an_example(self):
+        for decorator in ("@theorem(1)", "@theorem(example=[])", "@theorem(example=m)", "@theorem(name=3)"):
+            with self.subTest(decorator), self.assertRaises(Invalid):
+                check(self.program(decorator), "physics")
 
 
 if __name__ == "__main__":

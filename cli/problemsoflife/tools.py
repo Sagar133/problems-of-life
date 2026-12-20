@@ -108,6 +108,13 @@ def t_search(query: str, scopes: list[str] | None = None, most: int = 15) -> dic
     chosen = set(scopes or SCOPES)
     trouble: dict = {}
     entries = [e for e in catalog.entries() if KIND_SCOPE.get(e["kind"]) in chosen - {"problems"}]
+    if "totum_library" in chosen:
+        mapped = catalog.programs()
+        entries.extend(
+            {"kind": "totum_library", "id": name, "title": name.replace("_", " "), "weight": 2,
+             "place": "totum library", "status": "", "next": "totum_library"}
+            for name in totum_docs.pin().get("library", {}) if name not in mapped
+        )
     if "totum_docs" in chosen:
         docs, failed = totum_docs.entries()
         entries += docs
@@ -215,7 +222,7 @@ def t_check_claim(program: str, name: str = "claim", goal: str | None = None, cl
 @tool("life_templates", "Life questions, worked as claims",
       "Questions from everyday life (alcohol, nicotine, how long a drug lasts, radiation dose, vaccines in the cold "
       "chain, how deep oxygen reaches…), each shown as the chemistry or physics claim under it, the totum programs it "
-      "needs, and what a pass would not show. Some come with a worked_program that totum 0.8.0 passed: adapt it to "
+      "needs, and what a pass would not show. Some come with a worked_program that totum 0.10.0 passed: adapt it to "
       "the person's numbers and run check_claim. Use one as the start of a health or life answer.",
       {"query": S})
 def t_life_templates(query: str = "") -> dict:

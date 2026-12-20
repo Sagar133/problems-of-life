@@ -38,7 +38,7 @@ problems of life:
   a [totum](https://github.com/tinyhumansai/totum) program and checks it on your computer. totum
   names each false claim by its line and says what each true one rests on.
 - **Search what is known.** The open problems on this site, the big bounties, totum's documentation
-  and its library of 215 programs about nature, and open research: Europe PMC, OpenAlex, arXiv and
+  and its library of 309 programs about nature, and open research: Europe PMC, OpenAlex, arXiv and
   ClinicalTrials.gov.
 - **Work a big goal, privately.** "Find a cure for cancer" becomes a notebook on your computer: the
   checkable pieces, what each paper says, and what was checked. Nothing leaves your machine.
