@@ -4,6 +4,7 @@ import ast
 import io
 import json
 import operator
+import random
 import re
 import sys
 import tokenize
@@ -839,11 +840,12 @@ def evaluate(model, nodes, local, assumptions, calls, example=(), check_example=
             # totum names a case where a claim of show is false, if a short search finds one. Such a goal is
             # false as stated, and no answer could ever prove it, so it is refused before it is published.
             for claim in data["always"]:
-                case = prover._a_case([*data["given"], claim.opposite()])
+                false = [*data["given"], claim.opposite()]
+                case = prover._a_case(false) or a_case_near(named, false)
                 require(case is None,
-                        f"The goal is false as stated: '{claim}' does not hold for "
-                        f"{prover._spoken(case) if case else 'any case'}, which meets every assumption. "
-                        "Add the assumption that rules this case out, or correct the claim.")
+                        f"The goal is false as stated: '{claim}' fails in a case that meets every assumption. Add the "
+                        "assumption that rules this case out, or correct the claim. The case: "
+                        f"{prover._spoken(case) if case else 'any'}.")
         for field in ("given", "always", "start", "throughout", "goal"):
             data[field] = [table.claim(claim) for claim in data.get(field, ())]
         if "endings" in data:
@@ -870,6 +872,55 @@ def read_assumptions(model, nodes):
         raise Invalid(f"Fix the assumptions: {error}.") from None
     finally:
         model.measured = False
+
+
+# What a_case_near multiplies a number of the example by.
+NEARBY = tuple(Fraction(number) for number in ("1/4", "1/2", "3/4", "5/4", "2", "4", "0", "-1"))
+
+
+def a_case_near(example, claims, tries=400):
+    """A case of all these claims that is close to the author's example, if this many tries find one.
+
+    totum draws each number on its own, which rarely meets several equalities at once. The example already meets
+    those in given. So move one to three of its numbers, then work another out of each equality that no longer holds.
+    totum judges the case that comes out, exactly, so how it was found does not matter."""
+    names = {name.number: name for name in prover._unknowns_in([claim.of for claim in [*claims, *example]])}
+    if not example or not all(prover._is_ordinary_name(name) for name in names.values()):
+        return None
+    # A number that the example leaves out is in no assumption, so it may start anywhere.
+    start = {x: Fraction(1) for x in names}
+    for claim in example:
+        for x, times, rest in prover._settled([claim], set(names)):
+            if set(claim.of.top) <= {((x, 1),), ()}:
+                start[x] = -prover._at(rest, start) / prover._at(times, start)
+    equalities = []
+    for claim in claims:
+        top = claim.of.top
+        about = {x for monomial in top for x, _ in monomial}
+        if claim.kind == "==" and about <= names.keys():
+            # Each name that the equality has only to the first power: what it is times, and the rest.
+            ways = [(x, {prover.take_out(m, ((x, 1),)): n for m, n in top.items() if x in dict(m)},
+                     {m: n for m, n in top.items() if x not in dict(m)})
+                    for x in sorted(about) if all(dict(m).get(x, 0) <= 1 for m in top)]
+            equalities.append((top, ways))
+    chance = random.Random(0)
+    for _ in range(tries):
+        case = dict(start)
+        held = set(chance.sample(sorted(names), min(len(names), chance.randint(1, 3))))
+        for x in held:
+            case[x] *= chance.choice(NEARBY)
+        for _ in equalities:
+            broken = next((ways for top, ways in equalities if prover._at(top, case)), [])
+            ways = [way for way in broken if way[0] not in held and prover._at(way[1], case)]
+            if not ways:
+                break
+            x, times, rest = chance.choice(ways)
+            case[x] = -prover._at(rest, case) / prover._at(times, case)
+            held.add(x)
+        if (all(prover._in_bounds(names[x], value) for x, value in case.items())
+                and prover._keeps_whole(case) and prover._is_met(claims, case)):
+            return case
+    return None
 
 
 def read_example(model, nodes):

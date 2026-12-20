@@ -147,11 +147,39 @@ def stays():
         area = "show(c**2 >= a**2 + b**2)"
         for given, goal in (("a > 0, b > 0, c > 0, example=[a == 10, b == 10, c == 15]", area),
                             ("a > 0, b > 0, c > 0", "show(a + b > 0) and " + area)):
-            with self.subTest(goal=goal), self.assertRaisesRegex(Invalid, "false as stated: .* does not hold for a = "):
+            with self.subTest(goal=goal), self.assertRaisesRegex(Invalid, "false as stated: .* The case: a = "):
                 check(head + f"    with given({given}):\n        return {goal}\n", "physics")
         # With the assumption that was missing, the goal is true, and what is published is what totum proves.
         program = head + "    with given(a > 0, b > 0, c >= a + b):\n        return " + area + "\n"
         self.assertEqual(check(program, "physics")["statement"], proof_statement(program))
+
+    def test_a_counterexample_is_searched_for_near_the_example(self):
+        # Two equalities hold kappa_p and kappa_ec, as in the published c-ab98ee599994. Numbers drawn one by one do
+        # not meet both, so totum's search finds nothing. The example meets them, and a step away the claim fails.
+        head = "from totum import *\n" + "".join(f'{name} = unknown("{name}")\n' for name in
+                                                 ("p", "e", "s", "w", "low", "high", "z", "d"))
+        head += """@theorem
+def agree():
+    with given(s > 0, w < 0, s**2 == -w, high > low, low > 0, (high - low) * p == s, z > 0, d > 0, e * z * d == s%s,
+               example=[w == exact("-0.16"), s == exact("0.4"), low == 3, high == 4, p == exact("0.4"), z == 4,
+                        d == exact("0.25"), e == exact("0.4")]):
+        return show(abs(p - e) <= exact("0.07"))
+"""
+        with self.assertRaisesRegex(Invalid, "false as stated: .* The case: .*p = "):
+            check(head % "", "physics")
+        # Tied to each other, the two agree, so no case is found and the goal is taken.
+        self.assertIn("goal", check(head % ", high - low == z * d", "physics")["statement"])
+        # A number that no assumption is about, and the example leaves out, as in the published c-c39c2ab35dd9.
+        free = """from totum import *
+t = unknown("t")
+part = unknown("part")
+@theorem
+def seen():
+    with given(t == 5, example=[t == 5]):
+        return show(t > 4) and show(abs(100 * part - 17) <= 2)
+"""
+        with self.assertRaisesRegex(Invalid, "false as stated: .* The case: .*part = "):
+            check(free, "physics")
 
     def test_happens_example_comes_before_the_goal(self):
         # totum adds the goal's opposite before it checks a happens example: x == 10 already meets x >= 10.
