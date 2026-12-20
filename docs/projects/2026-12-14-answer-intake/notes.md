@@ -400,3 +400,6 @@ Answer intake limits reset hourly and allow 10 submissions for GitHub accounts u
 PR #141 keeps the library argument-count check from main before evaluating a law.
 The formalizer evaluates the law once and records any extra range statement for
 the starter note. Calls above the theorem are excluded from that note.
+
+Generated comments use at most eight characters of source indentation. The law
+note is omitted if it would push the starter over the existing 32 KiB limit.
