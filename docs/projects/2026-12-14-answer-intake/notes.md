@@ -394,3 +394,7 @@ Answer intake limits reset hourly and allow 10 submissions for GitHub accounts u
 - `formalize.unreadable` now gives totum's own words for a `ChemError`, and the line for a `SyntaxError`, with
   a hint for those two traps. Other exceptions (internals) keep the plain sentence. At most 480 bytes, as the
   API refuses a checker error over 500. Tests: `UnreadableSaysWhy` in `verifier/test_formalize.py`.
+
+## 2026-12-20 · Partial countdown examples
+
+The formalization checker substitutes the numbers in a partial `happens` example and refuses a countdown condition Totum can prove false for every remaining value. PR #116 adds a test for `5 - x - v * v` at `x == 6`.
