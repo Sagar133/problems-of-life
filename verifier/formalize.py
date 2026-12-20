@@ -1,6 +1,8 @@
 """Read a declarative Totum goal and render its statement without attempting its proof."""
 
+import annotationlib
 import ast
+import inspect
 import io
 import json
 import operator
@@ -130,6 +132,17 @@ def require(condition, message):
         raise Invalid(message)
 
 
+def require_fits(name, law, count):
+    """Refuse a call with too few or too many arguments, and say which ones the law takes."""
+    parts = inspect.signature(law, annotation_format=annotationlib.Format.STRING).parameters.values()
+    if any(one.kind == one.VAR_POSITIONAL for one in parts):
+        return
+    places = [one for one in parts if one.kind in (one.POSITIONAL_ONLY, one.POSITIONAL_OR_KEYWORD)]
+    needed = [one for one in places if one.default is one.empty]
+    said = ", ".join(one.name.rstrip("_") + ("" if one in needed else " (may be left out)") for one in places)
+    require(len(needed) <= count <= len(places), f"{name} takes {said or 'no arguments'}, in that order. It was given {count}.")
+
+
 class Goal:
     def __init__(self, definitions, perturb=None):
         self.definitions = definitions
@@ -227,7 +240,9 @@ class Goal:
         program = string(module.args[0]) if len(module.args) == 1 else ""
         name = node.func.attr
         require(name in LIBRARY.get(program, ()), "That library function is unavailable for open goals.")
-        result = getattr(self.get(node.func.value.id), name)(*(self.read(arg) for arg in node.args))
+        law, values = getattr(self.get(node.func.value.id), name), [self.read(arg) for arg in node.args]
+        require_fits(f"{program}.{name}", law, len(values))
+        result = law(*values)
         construct = f"{program}.{name}"
         self.constructs.add(construct)
         if program == "interacting_bodies" and name in ("gravity", "spring"):
