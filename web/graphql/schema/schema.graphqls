@@ -66,8 +66,8 @@ type Query {
   topProblemSubmitters: [ProblemSubmitter!]
   "The five accounts with the most approved proposals sent in the last window: 24h or 7d. Not a REST route: the Submit page's short boards."
   recentProblemSubmitters(window: String!): [ProblemSubmitter!]
-  "The table of approved proposed problems on /submit and /formalize, worked out in the database. Not a REST route. q is search words (each in the title, a tag, the author or the id); tag is one tag or all; sort is new (default), votes, bounty or title; page is from 1 (past the end: the last); pageSize is 1 to 50 (default 10)."
-  proposedProblemTable(q: String, tag: String, sort: String, page: Int, pageSize: Int): ProposedProblemTable
+  "The table of approved proposed problems on /submit and /formalize, worked out in the database. Not a REST route. q is search words (each in the title, a tag, the author or the id); tag is one tag or all; sort is new (default), votes, bounty or title; page is from 1 (past the end: the last); pageSize is 1 to 50 (default 10). A withheld statement is never a row. waiting: true leaves out statements already formalized and published (the /formalize list)."
+  proposedProblemTable(q: String, tag: String, sort: String, page: Int, pageSize: Int, waiting: Boolean): ProposedProblemTable
   "The five accounts with the most published human-authored formalizations across all time."
   topFormalizers: [ProblemSubmitter!]
   "GET /api/problems/proposed/{id}: one approved proposed problem with its text."

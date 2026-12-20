@@ -69,6 +69,15 @@ describe("ProposalTable", () => {
     expect(container.textContent).toContain(copy.range.replace("{from}", "11").replace("{to}", "12").replace("{total}", "12"));
   });
 
+  // Regression: /formalize listed statements already formalized and published (61 on 2026-12-18). It
+  // asks for only those still waiting; /submit's list asks for every approved statement.
+  it("asks for only the statements still waiting when told to, as /formalize does", async () => {
+    const { asked } = serve();
+    await render(<ProposalTable title="Statements" copy={copy} locale="en" action="Formalize" waiting />, "/");
+    await settle();
+    expect(asked).toEqual([{ q: "", tag: "all", sort: "new", page: 1, pageSize: 10, waiting: true }]);
+  });
+
   it("asks nothing until the table nears the viewport", async () => {
     const { enter } = stubObserver();
     const { fetch } = serve();
