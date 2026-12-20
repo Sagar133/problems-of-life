@@ -398,3 +398,13 @@ Answer intake limits reset hourly and allow 10 submissions for GitHub accounts u
 ## 2026-12-20 · Partial countdown examples
 
 The formalization checker substitutes the numbers in a partial `happens` example and refuses a countdown condition Totum can prove false for every remaining value. PR #116 adds a test for `5 - x - v * v` at `x == 6`.
+
+## 2026-12-20 - Review follow-ups
+
+Went through the review feedback on #116 to #143 again. One item on a merged PR was still open: a refusal that
+quotes a counterexample (#140) was returned unbounded, and the API refuses a checker error over 500 bytes.
+`formalize.main` now cuts a refusal to `MAX_ERROR_BYTES`, as it already did for totum's own errors.
+
+## 2026-12-20 · PR #144 merge
+
+Kept the partial countdown example from main and the refusal byte limit notes from PR #144.

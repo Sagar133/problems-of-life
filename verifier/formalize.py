@@ -1255,7 +1255,8 @@ def main():
     try:
         result = accept(job["program"],job["topic"])
     except Invalid as error:
-        result = {"error":str(error)}
+        # A refusal can quote a counterexample of any length, and the API refuses an error over its limit.
+        result = {"error":str(error).encode("utf-8")[:MAX_ERROR_BYTES].decode("utf-8", "ignore")}
     except (ChemError, certificates.Refused, SyntaxError, TypeError, ValueError, ArithmeticError, LookupError, AttributeError, RecursionError, MemoryError) as error:
         result = {"error":unreadable(error)}
     result = json.dumps({"lease": job["lease"], **result})
