@@ -209,6 +209,12 @@ def seen():
         with self.assertRaisesRegex(Invalid, "fall at a rate of at least by"):
             check(program.replace("by=1", "by=2"), "physics")
 
+    def test_happens_partial_example_refuses_a_countdown_that_is_always_negative(self):
+        head = 'from totum import *\nx = unknown("x")\nv = unknown("v")\n@theorem\ndef arrives():\n    return '
+        goal = "happens(x > 10, [(x, 1)], counts_down=5 - x - v * v, by=1, example=[x == 6])"
+        with self.assertRaisesRegex(Invalid, "fall at a rate of at least by"):
+            check(head + goal + "\n", "physics")
+
     def test_motion_example_names_a_starting_state(self):
         # The hard conditions are in throughout, not in given, as in the three-body goal of #80. totum's
         # happens and lasts take their own example= for that, and so does the checker.
