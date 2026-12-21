@@ -70,6 +70,11 @@ There is no limit on the number of syntax nodes, so a large problem can be state
 goal is its size: the program is at most 16 KiB and its rendered goal at most 24 KiB, and each check runs
 in its own container with 15 seconds and 768 MB.
 
+To fit that, a goal does not run the library whole. `use("kinetics")` in totum tries every formula of the program,
+and of the programs under it, against its simulation, which takes minutes. The checker runs only the statements of
+the pinned library that the functions you call rest on, as they are written there. It renders a goal and proves
+nothing. A proof is still checked against the whole library.
+
 A condition on a quantity that moves does not go in `given`. totum takes such a `given` only to define the
 rates (a force that divides by a distance needs `distance > 0`), and does not assume it for the motion. The
 checker refuses it, unless the goal also assumes the same condition, so that it is printed: in `start` or

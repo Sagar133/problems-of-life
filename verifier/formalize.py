@@ -2,6 +2,8 @@
 
 import annotationlib
 import ast
+import contextlib
+import functools
 import inspect
 import io
 import json
@@ -14,7 +16,7 @@ import unicodedata
 from fractions import Fraction
 from pathlib import Path
 
-from totum import certificates, cos, exact, exp, library, log, pi, prover, prover_core, quantity, sin, sqrt, witness
+from totum import certificates, checker, cos, exact, exp, library, log, pi, prover, prover_core, quantity, sin, sqrt, witness
 from totum.orbits import _check_goal, _has_a_state, _how_long
 from totum.errors import ChemError
 from totum.evidence import gather, shown_here
@@ -661,8 +663,218 @@ def uses_library(node, definitions, program, functions):
     return False
 
 
+# --- The laws that a goal calls, without the rest of the library -----------------------------------------------
+#
+# `use("kinetics")` runs the whole program and every program under it: each theorem, and each formula tried again
+# against its simulation. For most of LIBRARY that takes from 14 seconds to 5 minutes, and a check has 15 seconds, so a
+# goal on kinetics, gases or orbits could never pass. Rendering a goal proves nothing: it needs the formulas only.
+# So a goal gets the statements of the pinned library that its laws are built from, run by totum as they are written, and
+# the theorems and trials beside them are left out. The release's own tests run those, and the judges run the whole
+# library on every answer.
+
+
+class NotCut(Exception):
+    """A library program is written in a way that the reader below does not follow, so it has to run whole."""
+
+
+def bound_names(node):
+    """The names that one top-level statement of a library program defines."""
+    if isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+        return {node.name}
+    if isinstance(node, (ast.Import, ast.ImportFrom)):
+        return {(one.asname or one.name).split(".")[0] for one in node.names}
+    return {ref.id for ref in ast.walk(node) if isinstance(ref, ast.Name) and isinstance(ref.ctx, ast.Store)}
+
+
+def used_program(node):
+    """The program in `use("orbits")`, or None for any other expression."""
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "use":
+        if len(node.args) != 1 or node.keywords or not (isinstance(node.args[0], ast.Constant) and type(node.args[0].value) is str):
+            raise NotCut("a program named in another way than use(\"name\")")
+        return node.args[0].value
+    return None
+
+
+class Program:
+    """The top-level statements of a library program: what each defines, what it reads, and what it asks of others."""
+
+    def __init__(self, name):
+        self.path = library._resolve_use(name, None)
+        self.lines = self.path.read_text(encoding="utf-8").splitlines(keepends=True)
+        self.body = ast.parse("".join(self.lines)).body
+        self.programs = {}
+        # A bare `use("sources")` or `source(...)` puts citations in totum's register, which any number may name.
+        self.registers = {at: used_program(node.value) for at, node in enumerate(self.body)
+                          if isinstance(node, ast.Expr) and isinstance(node.value, ast.Call)
+                          and isinstance(node.value.func, ast.Name) and node.value.func.id in ("use", "source")}
+        for node in self.body:
+            if isinstance(node, ast.Assign) and (used := used_program(node.value)):
+                for target in node.targets:
+                    if not isinstance(target, ast.Name):
+                        raise NotCut("a program that has no plain name")
+                    self.programs[target.id] = used
+        self.binds = [bound_names(node) for node in self.body]
+        self.reads = [{ref.id for ref in ast.walk(node) if isinstance(ref, ast.Name)} for node in self.body]
+        last = 0
+        for node in self.body:
+            if self.first_line(node) <= last:
+                raise NotCut("two statements on one line")
+            last = node.end_lineno
+
+    @staticmethod
+    def first_line(node):
+        return min([node.lineno, *(mark.lineno for mark in getattr(node, "decorator_list", ()))])
+
+    def cut(self, wanted):
+        """The statements that the wanted names rest on, by their place in the file. None wants every statement."""
+        if wanted is None:
+            return list(range(len(self.body)))
+        kept, known, pending = set(self.registers), set(), set(wanted)
+        while pending:
+            known |= pending
+            fresh = {at for at in range(len(self.body)) if at not in kept and self.matters(at, known)}
+            kept |= fresh
+            pending = {name for at in fresh for name in self.reads[at] | self.binds[at]} - known
+        return sorted(kept)
+
+    def matters(self, at, known):
+        """Whether a statement defines one of the known names, or changes what one holds, as in `_sets.append(...)`."""
+        node = self.body[at]
+        if self.binds[at] & known:
+            return True
+        if isinstance(node, (ast.FunctionDef, ast.ClassDef, ast.Import, ast.ImportFrom, ast.Assert)):
+            return False
+        if isinstance(node, ast.Expr) and isinstance(node.value, ast.Constant):
+            return False
+        for ref in ast.walk(node):
+            inner = None
+            if isinstance(ref, (ast.Attribute, ast.Subscript)) and isinstance(ref.ctx, (ast.Store, ast.Del)):
+                inner = ref.value
+            elif isinstance(ref, ast.Call) and isinstance(ref.func, ast.Attribute) and isinstance(node, ast.Expr):
+                inner = ref.func.value
+            while isinstance(inner, (ast.Attribute, ast.Subscript)):
+                inner = inner.value
+            if isinstance(inner, ast.Name) and inner.id in known and inner.id not in self.programs:
+                return True
+        return False
+
+    def asks(self, places):
+        """What these statements take from other programs: {program: names}, or None for all of it."""
+        asked = {self.registers[at]: None for at in places if self.registers.get(at)}
+        for at in places:
+            node = self.body[at]
+            if at in self.registers:
+                continue
+            if isinstance(node, ast.Assign) and (used := used_program(node.value)):
+                asked.setdefault(used, set())
+                continue
+            aliases = dict(self.programs)
+            # `p = _particles` inside a function is one more name for the same program.
+            for part in ast.walk(node):
+                if isinstance(part, ast.Assign) and isinstance(part.value, ast.Name) and part.value.id in self.programs:
+                    for target in part.targets:
+                        if not isinstance(target, ast.Name):
+                            raise NotCut("a program that has no plain name")
+                        aliases[target.id] = self.programs[part.value.id]
+            plain = {id(part.value) for part in ast.walk(node)
+                     if isinstance(part, ast.Attribute) or (isinstance(part, ast.Assign) and isinstance(part.value, ast.Name))}
+            for part in ast.walk(node):
+                if used_program(part) and id(part) not in plain:
+                    raise NotCut("a program loaded inside a statement")
+                if isinstance(part, ast.Name) and part.id in aliases and isinstance(part.ctx, ast.Load) and id(part) not in plain:
+                    raise NotCut("a program handed on whole")
+                if isinstance(part, ast.Attribute):
+                    # `_orbits.orbit_speed`, or `use("constants").gravity` in one go.
+                    named = aliases.get(part.value.id) if isinstance(part.value, ast.Name) else used_program(part.value)
+                    if named and asked.setdefault(named, set()) is not None:
+                        asked[named].add(part.attr)
+        return asked
+
+    def text(self, places):
+        """The source with every other line blank, so that a line keeps its number."""
+        kept = set()
+        for at in places:
+            kept.update(range(self.first_line(self.body[at]), self.body[at].end_lineno + 1))
+        return "".join(line if number in kept else "\n" for number, line in enumerate(self.lines, 1))
+
+
+@functools.lru_cache(maxsize=256)
+def cut_programs(laws):
+    """The library programs behind these laws, each cut to what the laws rest on: {path: totum's result}.
+    Empty when one of them cannot be cut: then `use` runs the library whole, as before."""
+    wanted, programs, places, below = {name: set(functions) for name, functions in laws}, {}, {}, {}
+    try:
+        pending = list(wanted)
+        while pending:
+            name = pending.pop()
+            programs[name] = programs.get(name) or Program(name)
+            places[name] = programs[name].cut(wanted[name])
+            asked = programs[name].asks(places[name])
+            below[name] = set(asked)
+            for other, names in asked.items():
+                before = wanted.get(other, set())
+                wanted[other] = None if names is None or before is None else before | names
+                if other not in places or wanted[other] != before:
+                    pending.append(other)
+        order = []
+        while len(order) < len(places):
+            ready = [name for name in sorted(places) if name not in order and below[name] <= set(order)]
+            if not ready:
+                raise NotCut("programs that use each other in a circle")
+            order += ready
+        results = {}
+        with only_these(results):
+            for name in order:
+                path = programs[name].path
+                results[path] = checker.check(programs[name].text(places[name]), str(path))
+                library._checked[path] = results[path]
+                if not results[path].ok:
+                    raise NotCut("a part that does not run on its own")
+        return results
+    except NotCut:
+        return {}
+
+
+@contextlib.contextmanager
+def only_these(results):
+    """`use` finds these results while the block runs. What totum had checked whole comes back afterwards."""
+    whole = dict(library._checked)
+    library._checked.clear()
+    library._checked.update(results)
+    try:
+        yield
+    finally:
+        library._checked.clear()
+        library._checked.update(whole)
+
+
+def called_laws(program):
+    """The library functions that a goal names, as ((program, (functions...)), ...)."""
+    names, called = {}, {}
+    root = ast.parse(program)
+    for node in ast.walk(root):
+        if (isinstance(node, ast.Assign) and isinstance(node.value, ast.Call) and isinstance(node.value.func, ast.Name)
+                and node.value.func.id == "use" and len(node.value.args) == 1 and isinstance(node.targets[0], ast.Name)
+                and isinstance(node.value.args[0], ast.Constant) and node.value.args[0].value in LIBRARY):
+            names[node.targets[0].id] = node.value.args[0].value
+            called.setdefault(node.value.args[0].value, set())
+    for node in ast.walk(root):
+        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id in names:
+            program_name = names[node.value.id]
+            if node.attr in LIBRARY[program_name]:
+                called[program_name].add(node.attr)
+    return tuple(sorted((name, tuple(sorted(functions))) for name, functions in called.items()))
+
+
 def check(program, topic):
     program = read(program)
+    laws = called_laws(program)
+    parts = {} if all(library._resolve_use(name, None) in library._checked for name, _ in laws) else cut_programs(laws)
+    with only_these(parts) if parts else contextlib.nullcontext():
+        return check_goal(program, topic)
+
+
+def check_goal(program, topic):
     theorem, nodes, local, definitions, assumptions, example, instance, returned, calls = parse(program)
     require_readable_strings(program)
     require(all(isinstance(call.func, ast.Name) and call.func.id in ("show","lasts","happens","joined","reaches","tells")

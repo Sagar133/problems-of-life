@@ -7,10 +7,12 @@ import sys
 import tempfile
 import tokenize
 import unittest
+import unittest.mock
 from pathlib import Path
 
-from totum import certificates
+from totum import certificates, library
 
+import formalize
 from formalize import TELLS, TOPIC_LAWS, LIBRARY, Invalid, accept, check
 from goal_statement import render_goal
 from batch_judge import check_isolated
@@ -591,14 +593,14 @@ def both_hold():
                         "kinetics.rate", "fine_structure.lande_factor"}  # Tested separately below.
         import annotationlib
         import inspect
-        from formalize import LIBRARY
-        from totum import library
         for program, names in sorted(LIBRARY.items()):
             if program == "interacting_bodies":
                 continue
-            module = library.use(program)
+            # The part that a goal runs. Whole, the programs take ten minutes to load.
+            parts = formalize.cut_programs(((program, tuple(sorted(names - {"two_body_period"}))),))
+            module = parts[library._resolve_use(program, None)].public
             for name in sorted(names):
-                if f"{program}.{name}" in needs_inputs:
+                if f"{program}.{name}" in needs_inputs | {"orbits.two_body_period"}:
                     continue
                 signature = inspect.signature(getattr(module, name), annotation_format=annotationlib.Format.STRING)
                 if any(p.kind == p.VAR_POSITIONAL for p in signature.parameters.values()):
@@ -1762,6 +1764,66 @@ def positive():
         for decorator in ("@theorem(1)", "@theorem(example=[])", "@theorem(example=m)", "@theorem(name=3)"):
             with self.subTest(decorator), self.assertRaises(Invalid):
                 check(self.program(decorator), "physics")
+
+
+class CalledLaws(unittest.TestCase):
+    """A goal runs only the part of the library that its laws rest on: whole, most programs take 14 s to 5 minutes."""
+
+    RATE = ('from totum import *\nkin = use("kinetics")\nk = unknown("k", "s^-1")\na = unknown("a", "mol L^-1")\n'
+            '@theorem(example=[k == quantity("2 s^-1"), a == quantity("3 mol L^-1")])\ndef goal():\n'
+            '    with given(k > 0, a > 0):\n        return show(kin.rate(k, [a], [1]) > 0)\n')
+
+    def test_every_law_a_goal_may_call_can_be_cut(self):
+        # A pin whose library is written in a new way shows here. two_body_period is tried against its own simulation
+        # (it is a reduction), which takes 9 s, so it is left out.
+        for program, functions in formalize.LIBRARY.items():
+            laws = ((program, tuple(sorted(functions - {"two_body_period"}))),)
+            with self.subTest(program):
+                parts = formalize.cut_programs(laws)
+                public = parts[library._resolve_use(program, None)].public
+                self.assertEqual([f for f in laws[0][1] if not callable(getattr(public, f, None))], [])
+
+    def test_a_cut_library_states_the_same_goal_as_the_whole_one(self):
+        head = "from totum import *\n"
+        goals = [
+            ('m = use("mechanics")\nx = unknown("x", "kg")\nv = unknown("v", "m/s")\n', "x > 0, v > 0, v < quantity('1000 m/s')", "m.kinetic_energy(x, v) > 0"),
+            ('c = use("circuits")\nx = unknown("x", "ohm")\nv = unknown("v", "ohm")\n', "x > 0, v > 0", "c.in_parallel(x, v) < x"),
+            ('e = use("electrostatics")\nx = unknown("x", "C")\nv = unknown("v", "m")\n', "x > 0, v > 0", "e.force_exact(x, x, v) > 0"),
+            ('n = use("matter")\nx = unknown("x", "mol")\nv = unknown("v", "mol")\n', "x > 0, v > x", "n.particles(v) > n.particles(x)"),
+        ]
+        for definitions, given, claim in goals:
+            with self.subTest(claim):
+                program = f"{head}{definitions}@theorem\ndef goal():\n    with given({given}):\n        return show({claim})\n"
+                self.assertTrue(formalize.cut_programs(formalize.called_laws(program)))
+                # With nothing loaded before, or a program that another test ran whole would be used both times.
+                with formalize.only_these({}), unittest.mock.patch.object(formalize, "cut_programs", wraps=formalize.cut_programs) as used:
+                    cut = formalize.check(program, "physics")
+                used.assert_called_once()
+                with formalize.only_these({}), unittest.mock.patch.object(formalize, "cut_programs", return_value={}):
+                    self.assertEqual(formalize.check(program, "physics"), cut)
+
+    def test_a_program_that_cannot_be_cut_runs_whole(self):
+        program = ('from totum import *\ns = use("mechanics")\nx = unknown("x", "kg")\nv = unknown("v", "m/s")\n@theorem\n'
+                   "def goal():\n    with given(x > 0, v > 0):\n        return show(s.momentum(x, v) > 0)\n")
+        formalize.cut_programs.cache_clear()
+        with unittest.mock.patch.object(formalize, "Program", side_effect=formalize.NotCut("written in a new way")):
+            self.assertEqual(formalize.cut_programs(formalize.called_laws(program)), {})
+            self.assertEqual(formalize.check(program, "physics")["library"], ["mechanics.momentum"])
+        formalize.cut_programs.cache_clear()
+
+    def test_totum_does_not_keep_the_cut_programs(self):
+        # `use` elsewhere in the same process has to find the whole library, never a part.
+        with formalize.only_these({}):
+            formalize.check(self.RATE, "chemistry")
+            self.assertEqual(library._checked, {})
+
+    def test_a_goal_on_a_slow_program_fits_the_time_limit(self):
+        # Whole, kinetics takes minutes, and the site gives a check 15 s. In a process of its own, as there.
+        with tempfile.TemporaryDirectory() as folder:
+            job = Path(folder, "job.json")
+            job.write_text(json.dumps({"lease": "l", "program": self.RATE, "topic": "chemistry"}), encoding="utf-8")
+            done = subprocess.run([sys.executable, str(Path(formalize.__file__)), str(job), "-"], capture_output=True, text=True, timeout=15)
+        self.assertEqual(json.loads(done.stdout)["library"], ["kinetics.rate"], done.stdout + done.stderr)
 
 
 if __name__ == "__main__":
