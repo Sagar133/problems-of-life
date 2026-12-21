@@ -5,4 +5,4 @@ the open problems at problemsoflife.xyz, totum's docs and open literature, keeps
 and sends answers when you say so. `pol mcp` serves it to an agent over MCP.
 """
 
-VERSION = "0.4.1"
+VERSION = "0.4.2"

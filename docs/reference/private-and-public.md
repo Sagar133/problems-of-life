@@ -23,7 +23,7 @@ Reading, never your notes:
 | `search`, `list_problems`, `get_problem`, `problem_answers`, `leaderboard`, `profile` | `api.problemsoflife.xyz` | The path asked for (a problem id, a handle) |
 | `search_literature` | Europe PMC, OpenAlex, arXiv, ClinicalTrials.gov | The search words |
 | `totum_docs`, `totum_read`, `totum_library` | `raw.githubusercontent.com` | Which page of totum, at the pinned commit |
-| `check_claim` (first run) | PyPI, through uv | Downloads totum 0.10.0 once |
+| `check_claim` (first run) | PyPI, through uv | Downloads totum 0.11.0 once |
 
 Search words go to the literature sources. Do not put names or personal details in them; the agent
 is told the same.

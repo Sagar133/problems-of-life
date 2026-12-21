@@ -1,6 +1,6 @@
 {
   "name": "problemsoflife",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Your agent's toolkit for problems of life: health questions checked with totum, open problems, totum's docs, research and a private notebook.",
   "author": {
     "name": "TinyHumans",
@@ -22,7 +22,7 @@
       "command": "uvx",
       "args": [
         "--from",
-        "problemsoflife@0.4.1",
+        "problemsoflife@0.4.2",
         "pol",
         "mcp"
       ]

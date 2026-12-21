@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "problemsoflife"
-version = "0.4.1"
+version = "0.4.2"
 description = "Your agent's toolkit for problems of life: health questions checked with totum, open problems, totum's docs, research, and a private notebook. An MCP server and the pol client."
 readme = "README.md"
 requires-python = ">=3.9"

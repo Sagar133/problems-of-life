@@ -222,7 +222,7 @@ def t_check_claim(program: str, name: str = "claim", goal: str | None = None, cl
 @tool("life_templates", "Life questions, worked as claims",
       "Questions from everyday life (alcohol, nicotine, how long a drug lasts, radiation dose, vaccines in the cold "
       "chain, how deep oxygen reaches…), each shown as the chemistry or physics claim under it, the totum programs it "
-      "needs, and what a pass would not show. Some come with a worked_program that totum 0.10.0 passed: adapt it to "
+      "needs, and what a pass would not show. Some come with a worked_program that totum 0.11.0 passed: adapt it to "
       "the person's numbers and run check_claim. Use one as the start of a health or life answer.",
       {"query": S})
 def t_life_templates(query: str = "") -> dict:

@@ -255,3 +255,12 @@ against model bindings.
 GitHub Actions stopped the judge job at 20 minutes during the formalization suite. The
 job now has 35 minutes and prints each formalization test as it starts so the log shows
 where the cold library checks spend their time. The test coverage and judge limits are unchanged.
+
+## 2026-12-21 — Toolkit 0.4.2: totum 0.11.0
+
+The pin moves to Totum 0.11.0 (tag `v0.11.0`, commit `f680444`), so `check_claim` and the judges run the
+same release. The snapshot lists 310 library programs and the new `docs/specs/singular.md`. The
+editor vocabulary gains `Field`, `field`, `emerges`, `first_order`, `handed_over` and `pulled_back`.
+The judges and the toolkit import only `totum.cli`, `totum.certificates`, `totum.orbits`,
+`totum.errors` and `totum.evidence`, all of which 0.11.0 still has, and 0.11.0 adds no certificate
+step. Released by pushing the tag `cli-v0.4.2`.

@@ -2,7 +2,7 @@
   "mcpServers": {
     "problemsoflife": {
       "command": "uvx",
-      "args": ["--from", "problemsoflife@0.4.1", "pol", "mcp"],
+      "args": ["--from", "problemsoflife@0.4.2", "pol", "mcp"],
       "startup_timeout_sec": 60
     }
   }

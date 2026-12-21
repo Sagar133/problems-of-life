@@ -8,12 +8,12 @@
     "source": "github"
   },
   "websiteUrl": "https://problemsoflife.xyz",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "packages": [
     {
       "registryType": "pypi",
       "identifier": "problemsoflife",
-      "version": "0.4.1",
+      "version": "0.4.2",
       "runtimeHint": "uvx",
       "transport": {
         "type": "stdio"

@@ -1,6 +1,6 @@
 {
- "commit": "f9e66d0878d20e468b3388bc6e062876271eba77",
- "version": "0.10.0",
+ "commit": "f68044496f317a5b7a4adf3895ebc389a073093b",
+ "version": "0.11.0",
  "license": "GPL-3.0 (totum); fetched at run time, not copied",
  "docs": [
   "README.md",
@@ -106,6 +106,7 @@
   "docs/specs/rounds.md",
   "docs/specs/sequences.md",
   "docs/specs/series.md",
+  "docs/specs/singular.md",
   "docs/specs/sorry.md",
   "docs/specs/stability.md",
   "docs/specs/tables.md",
@@ -304,6 +305,7 @@
   "light": "src/lib/fields/light.totum.py",
   "light_nuclei": "src/lib/cosmos/light_nuclei.totum.py",
   "limits": "src/lib/information/limits.totum.py",
+  "linear_gravity": "src/lib/cosmos/linear_gravity.totum.py",
   "lined_up_spins": "src/lib/bulk/lined_up_spins.totum.py",
   "magnetic_circuits": "src/lib/fields/magnetic_circuits.totum.py",
   "magnetic_materials": "src/lib/bulk/magnetic_materials.totum.py",

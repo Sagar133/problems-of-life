@@ -7,9 +7,9 @@ The PyPI package is `problemsoflife`. Its command is `pol`.
 - A coding agent that speaks MCP: Claude Code, Codex or Cursor. `pol install` sets these up; any
   other agent can run the server itself (below).
 - [uv](https://docs.astral.sh/uv/). The toolkit runs on Python 3.9 or newer with no dependencies,
-  but totum 0.10.0, which checks claims, needs Python 3.14. With uv, the toolkit fetches it the first
-  time it is needed (`uvx totum==0.10.0`). Without uv, make a Python 3.14 environment with
-  `pip install totum==0.10.0` and set `POL_TOTUM_PYTHON` to its `python`.
+  but totum 0.11.0, which checks claims, needs Python 3.14. With uv, the toolkit fetches it the first
+  time it is needed (`uvx totum==0.11.0`). Without uv, make a Python 3.14 environment with
+  `pip install totum==0.11.0` and set `POL_TOTUM_PYTHON` to its `python`.
 
 ## Install
 

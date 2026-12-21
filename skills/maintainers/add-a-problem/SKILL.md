@@ -47,7 +47,7 @@ A law holds only inside its range. totum's water-wave laws, for one, refuse wave
 ## Steps
 
 1. Write the claim with a reference proof, outside the repo. Check it with the totum the judges run:
-   `pip install totum==0.10.0` (Python 3.14 or later), or `uvx totum@0.10.0 <file>` for one run. That
+   `pip install totum==0.11.0` (Python 3.14 or later), or `uvx totum@0.11.0 <file>` for one run. That
    release is the pinned commit (`verifier/totum.txt`; `verifier/totum-version.txt` names the release,
    and `test.yml` checks the two agree):
    `totum --no-sorry --proofs proofs.json reference.totum.py`
