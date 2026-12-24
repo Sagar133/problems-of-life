@@ -1051,7 +1051,9 @@ TELLS_COMMENT = ("# The goal has the answers, and no method. Give your own in me
 
 # A theorem states all that it shows, and the judges take only a proof that states the goal and nothing else.
 SAYS_MORE_COMMENT = ("# In the theorem, write out the formula of {} instead of calling it. With the call,\n"
-                     "# totum also states that the law is in its range, and then the proof states more than the goal.\n")
+                     "# totum also states that the law is in its range, and then the proof states more than the goal.\n"
+                     "# Then take away its use(...) if nothing else calls it: totum checks the whole program it loads,\n"
+                     "# and the judges count that time as the answer's.\n")
 
 
 STATED_HINT = "# Prove it: take away this with stated(...), and let show(...) have its proof (using=[...] if it needs help)."

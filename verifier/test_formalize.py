@@ -471,9 +471,14 @@ def moving():
         goal = check(program, "physics")
         self.assertIn("        # In the theorem, write out the formula of mechanics.kinetic_energy instead of calling it.",
                       goal["starter"])
+        self.assertIn("        # Then take away its use(...) if nothing else calls it:", goal["starter"])
         self.assertNotEqual(goal["statement"], proof_statement(program))
         written_out = program.replace("mechanics.kinetic_energy(m, v)", "m * v ** 2 / 2")
         self.assertEqual(goal["statement"], proof_statement(written_out))
+        # The import is not part of what is stated, so the proof is the same without it.
+        no_import = written_out.replace('mechanics = use("mechanics")\n', "")
+        self.assertNotIn("use(", no_import)
+        self.assertEqual(goal["statement"], proof_statement(no_import))
         deeply_indented = program.replace("        return", " " * 11_000 + "return")
         starter = check(deeply_indented, "physics")["starter"]
         self.assertIn("write out the formula of mechanics.kinetic_energy", starter)
