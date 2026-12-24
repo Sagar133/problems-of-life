@@ -479,6 +479,14 @@ def moving():
         no_import = written_out.replace('mechanics = use("mechanics")\n', "")
         self.assertNotIn("use(", no_import)
         self.assertEqual(goal["statement"], proof_statement(no_import))
+        # Near the size limit the shorter note stays, and only then does the goal go without one.
+        size = len(goal["starter"].encode())
+        with unittest.mock.patch.object(formalize, "MAX_STARTER_BYTES", size - 1):
+            shorter = check(program, "physics")["starter"]
+        self.assertIn("write out the formula of mechanics.kinetic_energy", shorter)
+        self.assertNotIn("take away its use(...)", shorter)
+        with unittest.mock.patch.object(formalize, "MAX_STARTER_BYTES", len(shorter.encode()) - 1):
+            self.assertNotIn("write out the formula", check(program, "physics")["starter"])
         deeply_indented = program.replace("        return", " " * 11_000 + "return")
         starter = check(deeply_indented, "physics")["starter"]
         self.assertIn("write out the formula of mechanics.kinetic_energy", starter)

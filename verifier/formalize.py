@@ -902,14 +902,17 @@ def check_goal(program, topic):
                                             for n in nodes), f"Do not name anything {goal}.")
     comment = "".join(text for word, text in (("joined", JOINED_COMMENT), ("tells", TELLS_COMMENT))
                       if any(call.func.id == word for call in calls))
-    law_comment = SAYS_MORE_COMMENT.format(", ".join(sorted(model.says_more))) if model.says_more else ""
+    says_more = SAYS_MORE_COMMENT.format(", ".join(sorted(model.says_more))) if model.says_more else ""
+    # The notes on a law, longest first. The first that fits is kept, as a note must not refuse a goal by its length.
+    law_comments = [says_more + DROP_USE_COMMENT, says_more, ""] if says_more else [""]
     # The starter is the author's own text, so the comments stay. What is published must be what was checked:
     # its code has to be the code of the old, rebuilt-from-the-tree starter, whatever the text around it.
     # Totum's stated block accepts show and tells, but rejects a law's extra range statement.
     runnable = bool(instance) and not model.says_more and all(call.func.id == "show" for call in calls)
-    starter = stated_starter(program) if runnable else kept_starter(program, goal, comment + law_comment)
-    if law_comment and len(starter.encode()) > MAX_STARTER_BYTES:
-        starter = kept_starter(program, goal, comment)
+    for law_comment in law_comments:
+        starter = stated_starter(program) if runnable else kept_starter(program, goal, comment + law_comment)
+        if len(starter.encode()) <= MAX_STARTER_BYTES:
+            break
     require(len(starter.encode()) <= MAX_STARTER_BYTES,
             f"The published goal would be over {MAX_STARTER_BYTES // 1024} KiB: shorten the comments, or write a body "
             "that shares a line with its colon on lines of its own, with less indent.")
@@ -1051,9 +1054,12 @@ TELLS_COMMENT = ("# The goal has the answers, and no method. Give your own in me
 
 # A theorem states all that it shows, and the judges take only a proof that states the goal and nothing else.
 SAYS_MORE_COMMENT = ("# In the theorem, write out the formula of {} instead of calling it. With the call,\n"
-                     "# totum also states that the law is in its range, and then the proof states more than the goal.\n"
-                     "# Then take away its use(...) if nothing else calls it: totum checks the whole program it loads,\n"
-                     "# and the judges count that time as the answer's.\n")
+                     "# totum also states that the law is in its range, and then the proof states more than the goal.\n")
+
+
+# The import is left with nothing to do once the formula is written out, and it can cost half of an answer's CPU limit.
+DROP_USE_COMMENT = ("# Then take away its use(...) if nothing else calls it: totum checks the whole program it loads,\n"
+                    "# and the judges count that time as the answer's.\n")
 
 
 STATED_HINT = "# Prove it: take away this with stated(...), and let show(...) have its proof (using=[...] if it needs help)."
